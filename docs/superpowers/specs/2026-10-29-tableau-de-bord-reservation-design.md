@@ -2,6 +2,9 @@
 
 Date : 2026-10-29 · Statut : design validé en conversation par le propriétaire, spec à relire
 
+> **Mise à jour 2026-12-21** : les sections « Réservations (phase 2) » et « Comptes clients (phase 3) », ainsi que la décision « pas de
+> paiement en ligne », sont remplacées par `2026-12-21-application-reservation-design.md`. **Mise à jour 2026-12-23** : cette nouvelle spec retire aussi l'édition de contenu (phase 1) du tableau de bord, qui ne gère plus que les réservations ; la phase 1 décrite ici n'est donc plus à jour.
+
 ## Objectif
 
 Aujourd'hui Tranonay est un site vitrine pré-rendu (React + Vite + Tailwind, `vite-react-ssg`, Netlify) dont les données
