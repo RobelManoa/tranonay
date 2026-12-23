@@ -9,7 +9,7 @@ test("un compte non administrateur est refusé sur /admin et ne peut accéder qu
   await adminApi(localStack(), '/rest/v1/profiles', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ user_id: admin.id, full_name: 'Administrateur Test', phone: '0342141031' }),
+    body: JSON.stringify({ user_id: admin.id, full_name: 'Administrateur Test', phone: '0321234567' }),
   })
 
   await page.goto('/admin/connexion')

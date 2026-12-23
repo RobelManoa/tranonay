@@ -17,7 +17,7 @@ select is((select rowsecurity from pg_tables where schemaname = 'public' and tab
 -- anon : aucun accès
 set local role anon;
 select throws_ok('select * from profiles', '42501', null, 'anon ne peut pas lire profiles');
-select throws_ok($$insert into profiles (user_id, full_name, phone) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Client', '0342141031')$$,
+select throws_ok($$insert into profiles (user_id, full_name, phone) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Client', '0321234567')$$,
   '42501', null, 'anon ne peut pas écrire dans profiles');
 reset role;
 
@@ -26,11 +26,11 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'role', 'authenticated')::text, true);
 
-select lives_ok($$insert into profiles (user_id, full_name, phone) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Client Test', '0342141031')$$,
+select lives_ok($$insert into profiles (user_id, full_name, phone) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'Client Test', '0321234567')$$,
   'un client crée son profil (téléphone à 10 chiffres)');
 select is((select count(*)::int from profiles), 1, 'un client ne lit que son profil');
 select is((select full_name from profiles), 'Client Test', 'le client lit son propre profil');
-select throws_ok($$insert into profiles (user_id, full_name, phone) values ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'Usurpé', '0342141031')$$,
+select throws_ok($$insert into profiles (user_id, full_name, phone) values ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'Usurpé', '0321234567')$$,
   '42501', null, 'un client ne peut pas créer un profil au nom d''un autre');
 select is((select count(*)::int from profiles where user_id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 0, 'un client ne lit pas le profil d''un autre');
 
