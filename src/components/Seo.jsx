@@ -3,12 +3,16 @@ import { absoluteUrl, business, pageByPath } from '../data/site.js'
 import { safeJsonLd } from '../lib/json-ld.js'
 import { breadcrumbSchema, graph, ogImage } from '../lib/schema.js'
 
-/** Balises <head> d'une page : titre, description, canonical, Open Graph, JSON-LD. */
-export default function Seo({ path, nodes = [], noindex = false }) {
-  const page = pageByPath(path) ?? {
+/**
+ * Balises <head> d'une page : titre, description, canonical, Open Graph, JSON-LD.
+ * `title` et `description` (facultatifs) remplacent ceux de la page déclarée dans le contenu : pour les pages hors sitemap comme /connexion.
+ */
+export default function Seo({ path, nodes = [], noindex = false, title, description }) {
+  const declared = pageByPath(path) ?? {
     title: 'Page introuvable | Tranonay',
     description: 'Cette page n’existe pas. Retrouvez la salle de réception, la piscine et les chambres de Tranonay.',
   }
+  const page = { title: title ?? declared.title, description: description ?? declared.description }
   const url = absoluteUrl(path)
   const jsonLd = graph(...nodes, ...(noindex ? [] : [breadcrumbSchema(path)]))
 

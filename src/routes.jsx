@@ -14,6 +14,8 @@ export const routes = [
       { path: 'contact', lazy: () => import('./pages/Contact.jsx'), entry: 'src/pages/Contact.jsx' },
       { path: 'mentions-legales', lazy: () => import('./pages/Legal.jsx'), entry: 'src/pages/Legal.jsx' },
       { path: 'confidentialite', lazy: () => import('./pages/Privacy.jsx'), entry: 'src/pages/Privacy.jsx' },
+      // Compte client : chargé à la demande (supabase-js reste hors des pages publiques), noindex, absent du sitemap.
+      { path: 'connexion', lazy: () => import('./account/Connexion.jsx'), entry: 'src/account/Connexion.jsx' },
       // /404 est pré-rendue (servie par Netlify pour les URL inconnues) ; * couvre la navigation côté client.
       { path: '404', lazy: () => import('./pages/NotFound.jsx'), entry: 'src/pages/NotFound.jsx' },
       { path: '*', lazy: () => import('./pages/NotFound.jsx') },
