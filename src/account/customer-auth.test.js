@@ -99,6 +99,13 @@ describe('signIn', () => {
     await expect(auth(client).signIn('a@b.c', 'x')).rejects.toThrow('Adresse e-mail ou mot de passe incorrect.')
   })
 
+  it("conserve le code d'erreur du service pour que l'écran réagisse (adresse non confirmée)", async () => {
+    const client = fakeClient({ signInWithPassword: fail({ code: 'email_not_confirmed', message: 'Email not confirmed' }) })
+    const error = await rejection(auth(client).signIn('a@b.c', 'x'))
+    expect(error.message).toBe("Confirmez d'abord votre adresse avec le code reçu par e-mail.")
+    expect(error.code).toBe('email_not_confirmed')
+  })
+
   it('donne le message de connexion en cas de coupure réseau', async () => {
     const client = fakeClient({ signInWithPassword: fail({ name: 'AuthRetryableFetchError', message: 'x' }) })
     await expect(auth(client).signIn('a@b.c', 'x')).rejects.toThrow(/Connexion impossible/)

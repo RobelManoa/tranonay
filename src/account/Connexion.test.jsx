@@ -100,6 +100,17 @@ describe('page /connexion', () => {
     expect(await screen.findByText('RESERVER')).toBeTruthy()
   })
 
+  it("une adresse non confirmée renvoie un nouveau code et ouvre l'écran du code", async () => {
+    authMock.signIn.mockRejectedValue(Object.assign(new Error("Confirmez d'abord votre adresse avec le code reçu par e-mail."), { code: 'email_not_confirmed' }))
+    const user = userEvent.setup()
+    renderAt()
+    await user.type(screen.getByLabelText('Adresse e-mail'), 'a@b.c')
+    await user.type(screen.getByLabelText('Mot de passe'), 'motdepasse10')
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }))
+    expect(await screen.findByLabelText('Code à 6 chiffres')).toBeTruthy()
+    expect(authMock.resendSignupCode).toHaveBeenCalledWith('a@b.c')
+  })
+
   it('un retour vers un autre site mène à / après connexion réussie', async () => {
     const user = userEvent.setup()
     renderAt('/connexion?retour=https://evil.example')

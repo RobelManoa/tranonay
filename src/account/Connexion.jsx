@@ -83,7 +83,17 @@ export function Component() {
   const onSignIn = (event) => {
     event.preventDefault()
     return run(async (auth) => {
-      await auth.signIn(email, password)
+      try {
+        await auth.signIn(email, password)
+      } catch (e) {
+        if (e.code !== 'email_not_confirmed') throw e
+        // Compte créé mais jamais confirmé : on renvoie un code et on ouvre l'écran pour le saisir.
+        await auth.resendSignupCode(email)
+        setMode('code')
+        setCode('')
+        setCooldown(RESEND_DELAY_SECONDS)
+        return
+      }
       done()
     })
   }

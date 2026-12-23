@@ -9,9 +9,9 @@ function ensure(message) {
   if (message) throw new Error(message)
 }
 
-/** Lève une erreur au message français (jamais le texte brut du service) si l'appel a échoué. */
+/** Lève une erreur au message français (jamais le texte brut du service) si l'appel a échoué ; le `code` du service est conservé. */
 function unwrap({ error }) {
-  if (error) throw new Error(authErrorMessage(error))
+  if (error) throw Object.assign(new Error(authErrorMessage(error)), { code: error.code })
 }
 
 async function call(action) {
