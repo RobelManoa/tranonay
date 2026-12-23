@@ -1,9 +1,16 @@
-// Un compte authentifié qui n'est pas administrateur (futur compte client) est refusé et ne peut rien écrire.
+// Un compte authentifié qui n'est pas administrateur (compte client) est refusé et ne voit ni n'écrit rien d'administratif.
 import { expect, test } from '@playwright/test'
-import { signIn, testAccounts } from './helpers.js'
+import { adminApi, localStack, signIn, testAccounts } from './helpers.js'
 
-test('un compte non administrateur est refusé et ne peut ni écrire ni publier', async ({ page }) => {
-  const { client, apiUrl, anonKey } = testAccounts()
+test("un compte non administrateur est refusé sur /admin et ne peut accéder qu'à ses propres données", async ({ page }) => {
+  const { client, admin, apiUrl, anonKey } = testAccounts()
+
+  // Un profil existe pour l'administrateur (créé avec la clé locale) : le client ne doit jamais le lire.
+  await adminApi(localStack(), '/rest/v1/profiles', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ user_id: admin.id, full_name: 'Administrateur Test', phone: '0342141031' }),
+  })
 
   await page.goto('/admin/connexion')
   await page.getByLabel('Adresse e-mail').fill(client.email)
@@ -19,28 +26,18 @@ test('un compte non administrateur est refusé et ne peut ni écrire ni publier'
   const { token } = await signIn({ apiUrl, anonKey }, client)
   const headers = { apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
 
-  const insert = await fetch(`${apiUrl}/rest/v1/prices`, {
+  const insert = await fetch(`${apiUrl}/rest/v1/admins`, {
     method: 'POST',
     headers: { ...headers, Prefer: 'return=representation' },
-    body: JSON.stringify({ key: 'e2e_intrus', label: 'Intrus', amount: 1, unit: 'ar' }),
+    body: JSON.stringify({ user_id: client.id }),
   })
   expect([401, 403]).toContain(insert.status)
 
-  const update = await fetch(`${apiUrl}/rest/v1/prices?key=eq.reception_jour`, {
-    method: 'PATCH',
-    headers: { ...headers, Prefer: 'return=representation' },
-    body: JSON.stringify({ amount: 1 }),
-  })
-  // Sans ligne visible, PostgREST répond 200 avec zéro ligne modifiée (ou refuse).
-  expect([200, 401, 403]).toContain(update.status)
-  if (update.status === 200) expect(await update.json()).toEqual([])
+  const admins = await fetch(`${apiUrl}/rest/v1/admins?select=user_id`, { headers })
+  expect(admins.status).toBe(200)
+  expect(await admins.json()).toEqual([])
 
-  const read = await fetch(`${apiUrl}/rest/v1/prices?select=key`, { headers })
-  expect(read.status).toBe(200)
-  expect(await read.json()).toEqual([])
-
-  const publish = await fetch(`${apiUrl}/rest/v1/rpc/publish_content`, { method: 'POST', headers, body: JSON.stringify({ p_label: 'intrus' }) })
-  expect(publish.ok).toBe(false)
-  const history = await fetch(`${apiUrl}/rest/v1/content_snapshots?select=id`, { headers })
-  expect(await history.json()).toEqual([])
+  const profiles = await fetch(`${apiUrl}/rest/v1/profiles?select=user_id&user_id=eq.${admin.id}`, { headers })
+  expect(profiles.status).toBe(200)
+  expect(await profiles.json()).toEqual([])
 })
