@@ -8,8 +8,6 @@ import { loadEnvLocal } from '../scripts/lib/env-local.mjs'
 export const ROOT = fileURLToPath(new URL('../', import.meta.url))
 export const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
 export const BASE_URL = 'http://localhost:4173'
-/** Nom du conteneur Postgres de la pile locale (`project_id` de supabase/config.toml). */
-const DB_CONTAINER = 'supabase_db_ny-tranonay'
 
 const isLocalHost = (value) => {
   try {
@@ -101,17 +99,4 @@ export async function adminApi({ apiUrl, serviceKey }, path, init = {}) {
   })
   if (!response.ok) throw new Error(`${init.method ?? 'GET'} ${path} : HTTP ${response.status}`)
   return response.status === 204 ? null : response.json().catch(() => null)
-}
-
-/** Détache les instantanés d'un utilisateur (table en ajout seul : déclencheurs suspendus le temps de la transaction, base locale jetable). */
-export function detachSnapshots(userId) {
-  if (!/^[0-9a-f-]{36}$/.test(userId)) throw new Error('Identifiant utilisateur invalide.')
-  const sql = [
-    'begin;',
-    'alter table public.content_snapshots disable trigger user;',
-    `update public.content_snapshots set created_by = null where created_by = '${userId}';`,
-    'alter table public.content_snapshots enable trigger user;',
-    'commit;',
-  ].join('\n')
-  run('docker', ['exec', '-i', DB_CONTAINER, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'], { input: sql })
 }

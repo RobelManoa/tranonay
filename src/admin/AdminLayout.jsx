@@ -12,15 +12,6 @@ const icon = (children) => (
 
 const SECTIONS = [
   { to: '/admin', label: 'Accueil', end: true, icon: icon(<path d="M4 11 12 4l8 7v9H4v-9Z" />) },
-  { to: '/admin/informations', label: 'Informations', icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>) },
-  { to: '/admin/tarifs', label: 'Tarifs', icon: icon(<><path d="M3 12 12 3h8v8l-9 9-8-8Z" /><circle cx="15.5" cy="8.5" r="1" /></>) },
-  { to: '/admin/chambres', label: 'Chambres', icon: icon(<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" />) },
-  { to: '/admin/listes', label: 'Listes', icon: icon(<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />) },
-  { to: '/admin/faq', label: 'FAQ', icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></>) },
-  { to: '/admin/photos', label: 'Photos', icon: icon(<><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="m21 16-5-5-8 8" /></>) },
-  { to: '/admin/textes', label: 'Textes', icon: icon(<path d="M5 6V4h14v2M12 4v16M9 20h6" />) },
-  { to: '/admin/referencement', label: 'Référencement', icon: icon(<><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>) },
-  { to: '/admin/publier', label: 'Publier', icon: icon(<path d="M12 16V4M7 9l5-5 5 5M4 20h16" />) },
 ]
 
 function LoadingShell() {

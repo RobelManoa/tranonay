@@ -1,4 +1,4 @@
-// Prépare le test de bout en bout : base locale réinitialisée et remplie, deux comptes jetables, site construit
+// Prépare le test de bout en bout : base locale réinitialisée, deux comptes jetables, site construit
 // avec la base locale. Tout se passe sur la pile Supabase locale ; aucune clé n'est affichée ni écrite.
 import { randomBytes } from 'node:crypto'
 import { adminApi, localStack, publicBuildEnv, run } from './helpers.js'
@@ -18,7 +18,6 @@ export default async function globalSetup() {
   const stack = localStack()
 
   run('npm', ['run', 'db:reset'])
-  run('npm', ['run', 'seed:db'], { env: { ...process.env, SUPABASE_URL: stack.apiUrl, SUPABASE_SERVICE_ROLE_KEY: stack.serviceKey } })
 
   const accounts = {
     admin: { email: `e2e-admin-${suffix}@example.test`, password: newPassword() },
@@ -44,6 +43,6 @@ export default async function globalSetup() {
     E2E_CLIENT_ID: accounts.client.id,
   })
 
-  // Site construit avec la base locale : /admin parle à la pile locale, les pages publiques viennent de l'instantané « Import initial ».
+  // Site construit avec la base locale : /admin parle à la pile locale, les pages publiques viennent de content.seed.json.
   run('npm', ['run', 'build'], { env: publicBuildEnv(stack) })
 }
