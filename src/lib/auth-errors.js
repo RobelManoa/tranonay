@@ -16,6 +16,21 @@ export function authErrorMessage(error) {
   if (code === 'weak_password' || /password.*(weak|should contain|at least)/i.test(message)) {
     return 'Ce mot de passe est trop faible. Choisissez-en un plus long et plus varié.'
   }
+  if (code === 'otp_expired' || /token has expired or is invalid|otp.*(expired|invalid)/i.test(message)) {
+    return 'Code incorrect ou expiré.'
+  }
+  if (code === 'user_already_exists' || code === 'email_exists' || /already registered/i.test(message)) {
+    return 'Un compte existe déjà avec cette adresse. Connectez-vous.'
+  }
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(message)) {
+    return "Confirmez d'abord votre adresse avec le code reçu par e-mail."
+  }
+  if (code === 'signup_disabled' || /signups? not allowed/i.test(message)) {
+    return 'Les inscriptions sont momentanément fermées.'
+  }
+  if (code === 'email_address_invalid' || /email address.*invalid/i.test(message)) {
+    return "Cette adresse e-mail n'est pas valide."
+  }
   if (error?.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|network request failed|load failed/i.test(message)) {
     return 'Connexion impossible. Vérifiez votre connexion internet puis réessayez.'
   }

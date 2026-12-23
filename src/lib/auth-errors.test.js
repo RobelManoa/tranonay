@@ -42,3 +42,32 @@ describe('authErrorMessage', () => {
     expect(msg).not.toMatch(/duplicate|user@example\.com/)
   })
 })
+
+describe('authErrorMessage — comptes clients', () => {
+  it('traduit un code incorrect ou expiré', () => {
+    expect(authErrorMessage({ code: 'otp_expired', message: 'Token has expired or is invalid', status: 403 })).toBe('Code incorrect ou expiré.')
+    expect(authErrorMessage({ message: 'Token has expired or is invalid', status: 403 })).toBe('Code incorrect ou expiré.')
+  })
+
+  it('traduit un compte déjà existant', () => {
+    expect(authErrorMessage({ code: 'user_already_exists', message: 'User already registered', status: 422 })).toBe(
+      'Un compte existe déjà avec cette adresse. Connectez-vous.',
+    )
+  })
+
+  it('traduit une adresse non confirmée', () => {
+    expect(authErrorMessage({ code: 'email_not_confirmed', message: 'Email not confirmed', status: 400 })).toBe(
+      "Confirmez d'abord votre adresse avec le code reçu par e-mail.",
+    )
+  })
+
+  it('traduit les inscriptions fermées', () => {
+    expect(authErrorMessage({ code: 'signup_disabled', message: 'Signups not allowed', status: 422 })).toBe(
+      'Les inscriptions sont momentanément fermées.',
+    )
+  })
+
+  it('traduit une adresse e-mail invalide', () => {
+    expect(authErrorMessage({ code: 'email_address_invalid', message: 'x', status: 400 })).toBe("Cette adresse e-mail n'est pas valide.")
+  })
+})

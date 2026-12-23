@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthContext } from './auth-context.js'
-import { authErrorMessage } from './auth-errors.js'
-import { getSupabase } from './supabase.js'
+import { authErrorMessage } from '../lib/auth-errors.js'
+import { getSupabase } from '../lib/supabase.js'
 
 const NOT_AUTHORIZED = "Ce compte n'est pas autorisé."
 const CHECK_FAILED = 'Impossible de vérifier votre compte. Réessayez dans un instant.'

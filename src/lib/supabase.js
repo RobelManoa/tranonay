@@ -4,7 +4,7 @@ let client = null
 
 /**
  * Client Supabase unique, créé à la demande.
- * Ne doit être importé que depuis `src/admin/**` (jamais par les pages publiques).
+ * Ne doit être importé que depuis des routes chargées à la demande (`src/admin/**`, `src/account/**`) : jamais par les pages publiques.
  */
 export function getSupabase() {
   if (client) return client
