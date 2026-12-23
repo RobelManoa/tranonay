@@ -1,7 +1,7 @@
-// Source unique de vérité : contact, offres, tarifs, FAQ, pages. Construite depuis l'instantané de contenu
-// (src/data/content.snapshot.json, écrit par scripts/fetch-content.mjs avant build/dev/test).
+// Source unique de vérité : contact, offres, tarifs, FAQ, pages. Construite depuis src/data/content.seed.json
+// (le contenu vit dans le code ; il change par un déploiement).
 // Ce fichier ne doit importer aucun asset : il est aussi lu par vite.config.js (sitemap, robots, llms.txt).
-import snapshot from './content.snapshot.json'
+import snapshot from './content.seed.json'
 import { buildSite } from './build-site.js'
 import { buildVars } from '../lib/interpolate.js'
 import { resolveText } from './text-slots.js'
@@ -10,9 +10,6 @@ import { resolveText } from './text-slots.js'
 export const SITE_URL = 'https://ny-tranonay.netlify.app'
 
 const site = buildSite(snapshot)
-
-/** Identifiant de l'instantané publié ('seed' si le build s'appuie sur le seed). */
-export const contentVersion = snapshot.version ?? 'seed'
 
 export const business = site.business
 export const hours = site.hours
