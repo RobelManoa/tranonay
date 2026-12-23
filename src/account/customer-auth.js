@@ -35,7 +35,10 @@ export function createCustomerAuth(supabase, { origin } = {}) {
     /** Crée le compte puis attend le code reçu par e-mail. Même réponse que le compte existe déjà ou non. */
     async signUp(email, password) {
       ensure(validateEmail(email) ?? validateSignupPassword(password))
-      unwrap(await call(() => supabase.auth.signUp({ email: normalize(email), password })))
+      const { error } = await call(() => supabase.auth.signUp({ email: normalize(email), password }))
+      // Adresse déjà inscrite : Supabase répond « user_already_exists ». On ne le révèle pas : même écran du code
+      // (aucun code ne sera envoyé ; la personne repasse par « Connexion » ou « Mot de passe oublié »).
+      if (error && error.code !== 'user_already_exists') throw new Error(authErrorMessage(error))
       return { needsCode: true }
     },
 

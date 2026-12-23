@@ -259,6 +259,9 @@ export function Component() {
                   Changer d’adresse
                 </button>
               </div>
+              <button type="button" className={linkButton} onClick={() => goTo('signin')}>
+                J’ai déjà un compte
+              </button>
             </form>
           )}
 

@@ -51,7 +51,7 @@ export function localStack() {
 
 /** Variables publiques seulement : le build ne reçoit jamais la clé service_role. */
 export function publicBuildEnv({ apiUrl, anonKey }) {
-  const env = { ...process.env, SUPABASE_URL: apiUrl, SUPABASE_ANON_KEY: anonKey, VITE_SUPABASE_URL: apiUrl, VITE_SUPABASE_ANON_KEY: anonKey }
+  const env = { ...process.env, VITE_SUPABASE_URL: apiUrl, VITE_SUPABASE_ANON_KEY: anonKey }
   delete env.SUPABASE_SERVICE_ROLE_KEY
   delete env.BUILD_HOOK_URL
   return env
@@ -99,4 +99,27 @@ export async function adminApi({ apiUrl, serviceKey }, path, init = {}) {
   })
   if (!response.ok) throw new Error(`${init.method ?? 'GET'} ${path} : HTTP ${response.status}`)
   return response.status === 204 ? null : response.json().catch(() => null)
+}
+
+/**
+ * Code à 6 chiffres du message le plus récent reçu par `email` sur le serveur d'e-mails LOCAL (Mailpit, port 54324).
+ * Attend jusqu'à 15 s. Ne s'exécute que si la pile Supabase est locale.
+ * @returns {Promise<string>}
+ */
+export async function latestEmailCode(email) {
+  const { apiUrl } = localStack()
+  assertLocalOnly(apiUrl)
+  const mailApi = `http://${new URL(apiUrl).hostname}:54324/api/v1`
+  const deadline = Date.now() + 15_000
+  while (Date.now() < deadline) {
+    const search = await fetch(`${mailApi}/search?query=${encodeURIComponent(`to:${email}`)}`).then((r) => r.json()).catch(() => null)
+    const id = search?.messages?.[0]?.ID
+    if (id) {
+      const message = await fetch(`${mailApi}/message/${id}`).then((r) => r.json()).catch(() => null)
+      const code = /\b(\d{6})\b/.exec(message?.Text ?? '')?.[1]
+      if (code) return code
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  throw new Error(`Aucun e-mail avec un code reçu pour ${email} (serveur d'e-mails local).`)
 }

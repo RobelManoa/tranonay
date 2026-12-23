@@ -35,6 +35,11 @@ describe('signUp', () => {
     await expect(auth(client).signUp('a@b.c', 'motdepasse10')).resolves.toEqual({ needsCode: true })
   })
 
+  it("traite l'erreur user_already_exists comme un succès (aucune fuite de l'existence du compte)", async () => {
+    const client = fakeClient({ signUp: fail({ code: 'user_already_exists', message: 'User already registered', status: 422 }) })
+    await expect(auth(client).signUp('a@b.c', 'motdepasse10')).resolves.toEqual({ needsCode: true })
+  })
+
   it("ne fait aucun appel avec un mot de passe trop court", async () => {
     const client = fakeClient()
     const error = await rejection(auth(client).signUp('a@b.c', 'court'))
