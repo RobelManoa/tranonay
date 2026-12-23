@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "check:bundle": "node scripts/check-public-bundle.mjs",
     "og": "node scripts/make-og.mjs",
     "icons": "node scripts/make-icons.mjs",
     "db:start": "supabase start",
