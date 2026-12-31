@@ -31,7 +31,7 @@ export default defineConfig([
   },
   {
     // Test de bout en bout (Playwright) : s'exécute sous Node.
-    files: ['e2e/**/*.js', 'playwright.config.js'],
+    files: ['e2e/**/*.js', 'playwright.config.js', 'netlify/**/*.{js,mjs}'],
     languageOptions: { globals: globals.node },
   },
 ])

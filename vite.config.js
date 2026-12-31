@@ -4,6 +4,7 @@ import { imagetools } from 'vite-imagetools'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { SITE_URL, business, pages, prices, rooms } from './src/data/site.js'
+import { devFunctions } from './scripts/dev-functions.mjs'
 
 const buildSitemap = () => {
   const today = new Date().toISOString().slice(0, 10)
@@ -55,7 +56,7 @@ ${pages
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), imagetools()],
+  plugins: [react(), imagetools(), devFunctions()],
   ssgOptions: {
     script: 'async',
     formatting: 'minify',
