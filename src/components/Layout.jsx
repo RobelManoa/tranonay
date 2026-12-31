@@ -5,13 +5,18 @@ import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-wght
 import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { business, pages, whatsappLink } from '../data/site.js'
+import { useSessionHint } from '../lib/session-hint.js'
 import Footer from './Footer.jsx'
 import ScrollProgress from './ScrollProgress.jsx'
 import { MessengerIcon, PhoneIcon, WhatsappIcon, CalendarIcon } from './Icons.jsx'
 
 const navPages = pages.filter((p) => p.nav)
 
-function Header() {
+const LOGIN_HREF = `/connexion?retour=${encodeURIComponent('/mon-compte')}`
+const SIGNUP_HREF = `/connexion?onglet=inscription&retour=${encodeURIComponent('/mon-compte')}`
+
+export function Header() {
+  const signedIn = useSessionHint()
   // Le menu est « ouvert pour » une page précise : il se referme donc seul à chaque navigation.
   const { pathname } = useLocation()
   const [openFor, setOpenFor] = useState(null)
@@ -33,6 +38,7 @@ function Header() {
           <span className="font-display text-xl font-semibold text-[#2B211B]">Tranonay</span>
         </Link>
 
+        <div className="flex items-center gap-2 lg:gap-6">
         <div className="hidden items-center gap-6 lg:flex">
           {navPages.map((p) => (
             <NavLink key={p.path} to={p.path} className="nav-link">
@@ -43,6 +49,16 @@ function Header() {
             Devis instantané
           </Link>
         </div>
+
+        {signedIn ? (
+          <Link to="/mon-compte" className="touch-target flex items-center rounded-xl px-3 text-sm font-semibold text-[#9A3412]">
+            Mon compte
+          </Link>
+        ) : (
+          <Link to={LOGIN_HREF} className="touch-target flex items-center rounded-xl px-3 text-sm font-semibold text-[#9A3412]">
+            Connexion
+          </Link>
+        )}
 
         <button
           type="button"
@@ -56,6 +72,7 @@ function Header() {
             {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
         </button>
+        </div>
       </nav>
 
       {open && (
@@ -72,6 +89,16 @@ function Header() {
           <Link to="/tarifs-devis#simulateur" className="btn-primary mt-4 w-full">
             Devis instantané
           </Link>
+          <div className="mt-3 flex flex-col gap-2">
+            {signedIn ? (
+              <Link to="/mon-compte" className="btn-outline w-full">Mon compte</Link>
+            ) : (
+              <>
+                <Link to={LOGIN_HREF} className="btn-outline w-full">Connexion</Link>
+                <Link to={SIGNUP_HREF} className="btn-outline w-full">Créer un compte</Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </header>

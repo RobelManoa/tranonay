@@ -56,6 +56,16 @@ describe('page /connexion', () => {
     for (const fn of Object.values(authMock)) expect(fn).not.toHaveBeenCalled()
   })
 
+  it("s'ouvre sur « Créer un compte » avec ?onglet=inscription et sur « Connexion » sinon", () => {
+    renderAt('/connexion?onglet=inscription')
+    expect(screen.getByRole('tab', { name: 'Créer un compte' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Créer un compte' })).toBeTruthy()
+    cleanup()
+    renderAt('/connexion')
+    expect(screen.getByRole('tab', { name: 'Connexion' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeTruthy()
+  })
+
   it('la création de compte appelle signUp puis affiche le champ de code', async () => {
     const user = userEvent.setup()
     const field = await openSignupCodeStep(user)

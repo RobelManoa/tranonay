@@ -95,9 +95,8 @@ par git : elle sera utilisée par les fonctions Netlify de la phase 2 (réservat
 
 ## Tableau de bord (/admin)
 
-Réservé aux administrateurs. Pour l'instant : connexion, refus des comptes non administrateurs (« Ce compte n'est pas autorisé. »), une
-page d'accueil provisoire et la gestion des **boissons et du matériel** (voir plus bas) ; les réservations arriveront dans les prochaines
-phases. Il n'y a plus d'édition de contenu ni de bouton « Publier ». La page `/admin` n'est pas indexée (`noindex`, absente du sitemap, `Disallow: /admin` dans `robots.txt`) et son code n'est
+Réservé aux administrateurs. Contenu : connexion, refus des comptes non administrateurs (« Ce compte n'est pas autorisé. »), un
+accueil « À vérifier », la gestion des **réservations**, du **calendrier**, des **réglages de réservation**, et celle des **boissons et du matériel** (voir plus bas). Il n'y a plus d'édition de contenu ni de bouton « Publier ». La page `/admin` n'est pas indexée (`noindex`, absente du sitemap, `Disallow: /admin` dans `robots.txt`) et son code n'est
 chargé que sur ces pages.
 
 ### Stocks et matériel
@@ -115,6 +114,22 @@ Les quantités ne sont **jamais stockées** : elles se déduisent d'un journal d
 supprimer, même par SQL ordinaire), écrit uniquement par des fonctions réservées à l'administrateur. Les jours suivent le fuseau
 d'Antananarivo (UTC+3). Les migrations `20261231000001_stock_products.sql` et `20261231000002_equipment.sql` ne suppriment rien : elles
 s'appliquent avec `npx supabase db push`, après celles de la phase 1. Aucune variable d'environnement nouvelle.
+
+### Réservations (phase 2, en cours de test)
+
+- **Côté client** : « Connexion » / « Mon compte » dans l'en-tête du site, page **`/mon-compte`** (coordonnées modifiables, déconnexion, réservations en cours avec paiement et annulation, historique avec reçus), `/reserver`, reçu `/mes-reservations/CLT-004/recu` (`/mes-reservations` mène à la même page que `/mon-compte`) : non reliés aux pages publiques tant que
+  la phase 3 n'est pas faite. Parcours : offre → questions → dates → précisions → récapitulatif → ticket `CLT-004`, dates retenues 2 h.
+  Le prix, l'acompte (30 %, arrondi à 100 Ar au-dessus) et la disponibilité sont **calculés côté serveur** (fonction Netlify
+  `create-booking` + fonction SQL `create_booking`, verrou contre les doubles réservations). Paiement : code USSD MVola statique et
+  validation manuelle.
+- **Les réservations restent « bientôt ouvertes »** tant que le numéro MVola et le titulaire ne sont pas saisis dans **Réglages**.
+- **Côté administrateur** : *Réservations* (onglets À vérifier / En attente de transfert / Annulations à traiter / Confirmées / Autres,
+  recherche par ticket ; valider le paiement, refuser, annuler avec frais, marquer remboursé, modifier les dates, note interne, WhatsApp),
+  *Calendrier* (jours occupés et blocages de dates), *Réglages* (acompte, durée de retenue, MVola, nom de l'entreprise du reçu, politique d'annulation).
+- **En local**, les fonctions Netlify sont servies par `npm run dev` et `npm run preview` (plugin Vite `scripts/dev-functions.mjs`) ; elles
+  utilisent la clé service de la **pile locale** (lue dans `supabase status`), jamais celle d'un fichier `.env`.
+- Migrations `20270101000001_bookings.sql`, `…02_booking_admin.sql`, `…03_booking_refresh.sql` : à appliquer avec `npx supabase db push`
+  (non fait sur la base en ligne). Les comptes qui ont des réservations ne peuvent pas être supprimés (les réservations sont conservées).
 
 **Créer un administrateur** : dans Supabase → *Authentication → Users → Add user → Create new user* (e-mail et mot de passe, cocher
 « Auto Confirm User »), copier l'identifiant (UUID), puis dans *SQL Editor* :
@@ -165,7 +180,8 @@ npx supabase status -o env   # affiche API_URL, ANON_KEY, SERVICE_ROLE_KEY de la
 - `npm run e2e` : parcours complet avec Playwright (première fois : `npx playwright install chromium`). Il **réinitialise la base
   locale** (`db:reset`), crée deux comptes jetables (un administrateur, un client, mots de passe aléatoires, supprimés à la fin),
   construit le site avec la base locale et vérifie : connexion de l'administrateur, refus d'un compte non administrateur, création de
-  compte avec le code reçu par e-mail (lu dans Mailpit), reconnexion et refus des redirections vers un autre site. Il refuse de tourner
+  compte avec le code reçu par e-mail (lu dans Mailpit), reconnexion et refus des redirections vers un autre site, puis le parcours de
+  réservation complet (réglages, ticket client, validation par l'administrateur, reçu, dates déjà prises). Il refuse de tourner
   contre une base qui n'est pas locale.
 
 ---
