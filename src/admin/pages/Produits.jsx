@@ -24,8 +24,14 @@ export function Component() {
   }, [api])
 
   useEffect(() => {
-    reload()
-  }, [reload])
+    let current = true
+    api.listProducts()
+      .then((list) => current && setProducts(list))
+      .catch((e) => current && setError(e.message))
+    return () => {
+      current = false
+    }
+  }, [api])
 
   const handleError = (message) => {
     setError(message)

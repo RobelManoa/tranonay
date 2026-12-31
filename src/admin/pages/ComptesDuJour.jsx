@@ -39,17 +39,19 @@ export function Component() {
   )
 
   useEffect(() => {
-    loadProducts().catch((e) => setError(e.message))
-  }, [loadProducts])
-
-  useEffect(() => {
-    if (!day) return undefined
-    if (isFutureDay(day)) {
-      setError('Cette date est dans le futur.')
-      return undefined
-    }
     let current = true
-    setError('')
+    api.loadStockOverview(todayInAntananarivo())
+      .then((overview) => current && setProducts(overview.products))
+      .catch((e) => current && setError(e.message))
+    return () => {
+      current = false
+    }
+  }, [api])
+
+  const future = isFutureDay(day)
+  useEffect(() => {
+    if (!day || future) return undefined
+    let current = true
     api.getSalesDay(day)
       .then((data) => {
         if (!current) return
@@ -61,7 +63,7 @@ export function Component() {
     return () => {
       current = false
     }
-  }, [api, day])
+  }, [api, day, future])
 
   const handleError = (message) => {
     setError(message)
@@ -110,7 +112,11 @@ export function Component() {
 
       <div className="max-w-xs">
         <label className="field-label" htmlFor="jour">Date</label>
-        <input id="jour" type="date" className="input-field" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
+        <input id="jour" type="date" className="input-field" value={day} max={today} onChange={(event) => {
+            setDay(event.target.value)
+            setError('')
+            setSuccess('')
+          }} />
       </div>
 
       {saved.exists && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">Journée déjà saisie : vous la modifiez.</p>}
@@ -148,10 +154,10 @@ export function Component() {
 
       <p className="text-lg font-semibold text-[#2B211B]">Total de la journée : {formatAr(total)}</p>
 
-      <Notice kind="error">{error}</Notice>
+      <Notice kind="error">{future ? 'Cette date est dans le futur.' : error}</Notice>
       <Notice kind="success">{success}</Notice>
 
-      <ActionButton onAction={save} onError={handleError} pendingLabel="Enregistrement…" disabled={products === null || !day || isFutureDay(day)}>
+      <ActionButton onAction={save} onError={handleError} pendingLabel="Enregistrement…" disabled={products === null || !day || future}>
         Enregistrer la journée
       </ActionButton>
     </section>
