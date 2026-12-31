@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestSellers, daysOfStockLeft, missingDays, needsRestock } from './stock-stats.js'
+import { bestSellers, countDaysSince, daysOfStockLeft, missingDays, needsRestock, salesTotals } from './stock-stats.js'
 
 describe('daysOfStockLeft', () => {
   it('est null sans jour saisi', () => {
@@ -79,5 +79,30 @@ describe('bestSellers', () => {
   })
   it('respecte la limite', () => {
     expect(bestSellers(rows, 1)).toHaveLength(1)
+  })
+})
+
+describe('salesTotals', () => {
+  const salesItems = [
+    { day: '2026-12-31', productId: 1, quantity: 2 },
+    { day: '2026-12-25', productId: 1, quantity: 3 },
+    { day: '2026-12-24', productId: 1, quantity: 5 },
+    { day: '2026-12-02', productId: 1, quantity: 7 },
+    { day: '2026-12-01', productId: 1, quantity: 100 },
+    { day: '2026-12-30', productId: 2, quantity: 4 },
+  ]
+  const totals = salesTotals({ salesItems, today: '2026-12-31' })
+  it('somme les 7 derniers jours, aujourd’hui compris', () => {
+    expect(totals.sold7).toEqual({ 1: 5, 2: 4 })
+  })
+  it('somme les 30 derniers jours, aujourd’hui compris', () => {
+    expect(totals.sold30).toEqual({ 1: 17, 2: 4 })
+  })
+})
+
+describe('countDaysSince', () => {
+  it('compte les jours saisis des 30 derniers jours', () => {
+    const days = ['2026-12-31', '2026-12-02', '2026-12-01', '2026-11-01']
+    expect(countDaysSince(days, '2026-12-31')).toBe(2)
   })
 })

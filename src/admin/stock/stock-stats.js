@@ -38,3 +38,23 @@ export function bestSellers(rows, limit = 5) {
     .sort((a, b) => b.quantity - a.quantity || a.productId - b.productId)
     .slice(0, limit)
 }
+
+/** Ventes par produit sur les 7 et 30 derniers jours, aujourd'hui compris. */
+export function salesTotals({ salesItems, today }) {
+  const from7 = addDays(today, -6)
+  const from30 = addDays(today, -29)
+  const sold7 = {}
+  const sold30 = {}
+  for (const { day, productId, quantity } of salesItems) {
+    if (day > today || day < from30) continue
+    sold30[productId] = (sold30[productId] ?? 0) + quantity
+    if (day >= from7) sold7[productId] = (sold7[productId] ?? 0) + quantity
+  }
+  return { sold7, sold30 }
+}
+
+/** Nombre de journées saisies sur les `windowDays` derniers jours, aujourd'hui compris. */
+export function countDaysSince(days, today, windowDays = 30) {
+  const from = addDays(today, -(windowDays - 1))
+  return days.filter((day) => day >= from && day <= today).length
+}

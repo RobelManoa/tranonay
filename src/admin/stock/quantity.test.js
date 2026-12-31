@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuantity } from './quantity.js'
+import { parseQuantity, pluralize } from './quantity.js'
 
 describe('parseQuantity', () => {
   it('accepte un entier, avec ou sans zéros ou espaces autour', () => {
@@ -20,5 +20,17 @@ describe('parseQuantity', () => {
   })
   it('refuse un nombre trop grand', () => {
     expect(parseQuantity('99999999999')).toEqual({ error: 'Saisissez un nombre entier.' })
+  })
+})
+
+describe('pluralize', () => {
+  it('met l’unité au pluriel au-delà de un', () => {
+    expect(pluralize('bouteille', 1)).toBe('bouteille')
+    expect(pluralize('bouteille', 3)).toBe('bouteilles')
+    expect(pluralize('verre', 0)).toBe('verre')
+  })
+  it('ne double pas un s ou un x final', () => {
+    expect(pluralize('pots', 5)).toBe('pots')
+    expect(pluralize('noix', 5)).toBe('noix')
   })
 })

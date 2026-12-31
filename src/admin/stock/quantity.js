@@ -7,3 +7,8 @@ export function parseQuantity(raw, { min = 0 } = {}) {
   if (value < min) return { error: `La quantité doit être au moins ${min}.` }
   return { value }
 }
+
+/** Unité au pluriel quand la quantité dépasse un (« bouteille » → « bouteilles »). */
+export function pluralize(unit, count) {
+  return count > 1 && !/[sx]$/i.test(unit) ? `${unit}s` : unit
+}
