@@ -216,7 +216,7 @@ export function Component() {
         )}
       </Block>
 
-      <Actions key={`${booking.id}-${booking.updated_at}`} booking={booking} api={api} reload={reload} />
+      <Actions key={booking.id} booking={booking} api={api} reload={reload} />
 
       <Block title="Historique">
         <ul aria-label="Historique" className="space-y-1 text-sm text-slate-700">

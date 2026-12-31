@@ -83,6 +83,8 @@ describe('Reservation (détail)', () => {
     renderDetail()
     await screen.findByRole('heading', { name: 'CLT-004' })
     await userEvent.type(screen.getByLabelText(/Référence MVola/), 'REF-1')
+    // Après la validation, la réservation rechargée a changé d'état (et de date de mise à jour) : le message doit rester affiché.
+    api.get.mockResolvedValue({ booking: booking({ status: 'confirmed', amount_received: 60000, updated_at: 'u2' }), events: [] })
     await userEvent.click(screen.getByRole('button', { name: 'Valider le paiement' }))
     await waitFor(() => expect(api.confirm).toHaveBeenCalledWith('b1', 60000, 'REF-1'))
     expect(await screen.findByText('Paiement validé.')).toBeTruthy()

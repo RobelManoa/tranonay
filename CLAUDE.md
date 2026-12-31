@@ -64,8 +64,8 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
 |---|---|---|
 | 1 | Comptes clients + contenu dans le code (retrait de l'éditeur) | **Faite** (branche `feat/application-reservation`) |
 | 4 | Stocks de boissons + matériel par étage (admin) | **Faite**, testée par l'auteur, relue ; page Stocks réduite à nom / stock restant / vendus 30 j (branche `feat/stocks-materiel`) |
-| 2 | Moteur de réservation (tables, fonctions, calendrier, parcours client jusqu'au ticket, Mes réservations) | **En cours** — plan `docs/superpowers/plans/2026-12-31-phase-2-moteur-reservation.md` |
-| 3 | Admin des réservations (valider, refuser, annuler, rembourser, déplacer), calendrier admin, réglages, reçu, ouverture publique | À faire (même branche, après la phase 2) |
+| 2 | Moteur de réservation (tables, fonctions, calendrier, parcours client jusqu'au ticket, Mes réservations) | **Codée, à tester par le propriétaire** — plan `docs/superpowers/plans/2026-12-31-phase-2-moteur-reservation.md` |
+| 3 | Admin des réservations (valider, refuser, annuler, rembourser, déplacer), calendrier admin, réglages, reçu | **Codée avec la phase 2** (même branche), à tester ; reste : **ouverture publique** (relier les boutons « Réserver »/« Devis » à `/reserver`) |
 | 5 | Recettes (ventes, acomptes, soldes) | À faire |
 | 6 | API de paiement, dépenses/bénéfices, fidélité | Plus tard |
 
