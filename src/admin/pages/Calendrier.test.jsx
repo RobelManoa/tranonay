@@ -77,6 +77,13 @@ describe('Reglages', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('restent fermées')
   })
 
+  it('ne propose plus NIF, STAT, adresse du reçu ni e-mail d’alerte', async () => {
+    render(<Reglages />)
+    await screen.findByLabelText('Numéro MVola')
+    for (const label of [/NIF/, /STAT/, /adresse/i, /e-mail d.alerte/i]) expect(screen.queryByLabelText(label)).toBeNull()
+    expect(screen.getByLabelText(/nom de l.entreprise/)).toBeTruthy()
+  })
+
   it('enregistre les réglages saisis', async () => {
     render(<Reglages />)
     await userEvent.type(await screen.findByLabelText('Numéro MVola'), '034 00 000 00')

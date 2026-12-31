@@ -78,8 +78,10 @@ describe('createBookingsAdminApi', () => {
   it('enregistre les réglages et les blocages', async () => {
     const supabase = fakeSupabase()
     const api = createBookingsAdminApi(supabase)
-    await api.saveSettings({ depositPercent: 40, holdMinutes: 90, mobileMoneyNumber: '034 00 000 00', mobileMoneyHolder: ' TITULAIRE ', cancellationPolicy: 'Texte', receiptCompanyName: '', receiptNif: '1', receiptStat: '', receiptAddress: '', notificationEmail: '' })
-    expect(opsOf(supabase, 'booking_settings')[0][1]).toMatchObject({ deposit_percent: 40, hold_minutes: 90, mobile_money_number: '0340000000', mobile_money_holder: 'TITULAIRE', receipt_company_name: null, receipt_nif: '1' })
+    await api.saveSettings({ depositPercent: 40, holdMinutes: 90, mobileMoneyNumber: '034 00 000 00', mobileMoneyHolder: ' TITULAIRE ', cancellationPolicy: 'Texte', receiptCompanyName: '' })
+    expect(opsOf(supabase, 'booking_settings')[0][1]).toMatchObject({ deposit_percent: 40, hold_minutes: 90, mobile_money_number: '0340000000', mobile_money_holder: 'TITULAIRE', receipt_company_name: null })
+    // NIF, STAT, adresse et e-mail d'alerte ne se règlent plus : l'enregistrement ne les touche pas.
+    for (const column of ['receipt_nif', 'receipt_stat', 'receipt_address', 'notification_email']) expect(opsOf(supabase, 'booking_settings')[0][1]).not.toHaveProperty(column)
     await api.addBlocked({ day: '2099-03-01', scope: 'room', roomId: 'twin', reason: 'Travaux' })
     expect(opsOf(supabase, 'blocked_dates')[0][1]).toEqual({ day: '2099-03-01', scope: 'room', room_id: 'twin', reason: 'Travaux' })
   })

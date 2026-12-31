@@ -125,10 +125,6 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
             mobile_money_holder: textOrNull(values.mobileMoneyHolder),
             cancellation_policy: String(values.cancellationPolicy ?? '').trim(),
             receipt_company_name: textOrNull(values.receiptCompanyName),
-            receipt_nif: textOrNull(values.receiptNif),
-            receipt_stat: textOrNull(values.receiptStat),
-            receipt_address: textOrNull(values.receiptAddress),
-            notification_email: textOrNull(values.notificationEmail),
             updated_at: new Date().toISOString(),
           })
           .eq('id', 1),

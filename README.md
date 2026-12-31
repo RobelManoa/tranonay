@@ -125,7 +125,7 @@ s'appliquent avec `npx supabase db push`, après celles de la phase 1. Aucune va
 - **Les réservations restent « bientôt ouvertes »** tant que le numéro MVola et le titulaire ne sont pas saisis dans **Réglages**.
 - **Côté administrateur** : *Réservations* (onglets À vérifier / En attente de transfert / Annulations à traiter / Confirmées / Autres,
   recherche par ticket ; valider le paiement, refuser, annuler avec frais, marquer remboursé, modifier les dates, note interne, WhatsApp),
-  *Calendrier* (jours occupés et blocages de dates), *Réglages* (acompte, durée de retenue, MVola, mentions du reçu, politique d'annulation).
+  *Calendrier* (jours occupés et blocages de dates), *Réglages* (acompte, durée de retenue, MVola, nom de l'entreprise du reçu, politique d'annulation).
 - **En local**, les fonctions Netlify sont servies par `npm run dev` et `npm run preview` (plugin Vite `scripts/dev-functions.mjs`) ; elles
   utilisent la clé service de la **pile locale** (lue dans `supabase status`), jamais celle d'un fichier `.env`.
 - Migrations `20270101000001_bookings.sql`, `…02_booking_admin.sql`, `…03_booking_refresh.sql` : à appliquer avec `npx supabase db push`

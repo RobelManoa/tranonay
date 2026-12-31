@@ -7,10 +7,6 @@ const FIELDS = [
   ['mobileMoneyNumber', 'Numéro MVola', 'inputMode'],
   ['mobileMoneyHolder', 'Nom du titulaire du compte MVola'],
   ['receiptCompanyName', 'Reçu : nom de l\'entreprise'],
-  ['receiptNif', 'Reçu : NIF'],
-  ['receiptStat', 'Reçu : STAT'],
-  ['receiptAddress', 'Reçu : adresse'],
-  ['notificationEmail', 'E-mail d\'alerte (facultatif)'],
 ]
 
 const fromRow = (row) => ({
@@ -20,10 +16,6 @@ const fromRow = (row) => ({
   mobileMoneyHolder: row.mobile_money_holder ?? '',
   cancellationPolicy: row.cancellation_policy ?? '',
   receiptCompanyName: row.receipt_company_name ?? '',
-  receiptNif: row.receipt_nif ?? '',
-  receiptStat: row.receipt_stat ?? '',
-  receiptAddress: row.receipt_address ?? '',
-  notificationEmail: row.notification_email ?? '',
 })
 
 export function Component() {
