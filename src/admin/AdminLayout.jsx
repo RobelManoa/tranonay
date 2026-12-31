@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ClientOnly, Head } from 'vite-react-ssg'
 import { AuthProvider } from './auth.jsx'
 import NewPassword from './NewPassword.jsx'
+import { getBookingsAdminApi } from './bookings/api.js'
 import { useAuth } from './useAuth.js'
 
 const icon = (children) => (
@@ -12,11 +14,31 @@ const icon = (children) => (
 
 const SECTIONS = [
   { to: '/admin', label: 'Accueil', end: true, icon: icon(<path d="M4 11 12 4l8 7v9H4v-9Z" />) },
+  { to: '/admin/reservations', label: 'Réservations', badge: true, icon: icon(<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>) },
+  { to: '/admin/calendrier', label: 'Calendrier', icon: icon(<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 14h2M12 14h2M8 17h2" /></>) },
   { to: '/admin/comptes-du-jour', label: 'Comptes du jour', icon: icon(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></>) },
   { to: '/admin/stocks', label: 'Stocks', icon: icon(<><path d="M3 8 12 3l9 5-9 5-9-5Z" /><path d="m3 8 0 8 9 5 9-5V8" /></>) },
   { to: '/admin/produits', label: 'Produits', icon: icon(<><path d="M8 3h8l-1 6a3 3 0 0 1-6 0L8 3Z" /><path d="M12 12v8M8 21h8" /></>) },
   { to: '/admin/materiel', label: 'Matériel', icon: icon(<><rect x="4" y="9" width="16" height="11" rx="1" /><path d="M8 9V5h8v4" /></>) },
+  { to: '/admin/reglages', label: 'Réglages', icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></>) },
 ]
+
+/** Nombre de transferts à vérifier (pastille du menu), relu à chaque changement de page. */
+function usePendingCount() {
+  const { pathname } = useLocation()
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    let current = true
+    getBookingsAdminApi()
+      .pendingCount()
+      .then((value) => current && setCount(value))
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [pathname])
+  return count
+}
 
 function LoadingShell() {
   return (
@@ -28,6 +50,7 @@ function LoadingShell() {
 
 function Shell() {
   const { signOut, flash, clearFlash } = useAuth()
+  const pending = usePendingCount()
   const sidebarLink =
     'touch-target flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#2B211B] transition-colors hover:bg-[#FDF6EC] aria-[current=page]:bg-[#C2410C] aria-[current=page]:text-white'
   const bottomLink =
@@ -49,6 +72,7 @@ function Shell() {
             <NavLink key={s.to} to={s.to} end={s.end} className={sidebarLink}>
               {s.icon}
               {s.label}
+              {s.badge && pending > 0 && <span className="ml-auto rounded-full bg-red-600 px-2 text-xs font-bold text-white" aria-label={`${pending} à vérifier`}>{pending}</span>}
             </NavLink>
           ))}
         </nav>
@@ -95,6 +119,7 @@ function Shell() {
           <NavLink key={s.to} to={s.to} end={s.end} className={bottomLink}>
             {s.icon}
             {s.label}
+            {s.badge && pending > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{pending}</span>}
           </NavLink>
         ))}
       </nav>

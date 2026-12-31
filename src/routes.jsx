@@ -33,6 +33,10 @@ export const routes = [
     children: [
       { index: true, lazy: () => import('./admin/pages/Accueil.jsx'), entry: 'src/admin/pages/Accueil.jsx' },
       { path: 'connexion', lazy: () => import('./admin/Login.jsx'), entry: 'src/admin/Login.jsx' },
+      { path: 'reservations', lazy: () => import('./admin/pages/Reservations.jsx'), entry: 'src/admin/pages/Reservations.jsx' },
+      { path: 'reservations/:id', lazy: () => import('./admin/pages/Reservation.jsx'), entry: 'src/admin/pages/Reservation.jsx' },
+      { path: 'calendrier', lazy: () => import('./admin/pages/CalendrierAdmin.jsx'), entry: 'src/admin/pages/CalendrierAdmin.jsx' },
+      { path: 'reglages', lazy: () => import('./admin/pages/Reglages.jsx'), entry: 'src/admin/pages/Reglages.jsx' },
       { path: 'comptes-du-jour', lazy: () => import('./admin/pages/ComptesDuJour.jsx'), entry: 'src/admin/pages/ComptesDuJour.jsx' },
       { path: 'stocks', lazy: () => import('./admin/pages/Stocks.jsx'), entry: 'src/admin/pages/Stocks.jsx' },
       { path: 'produits', lazy: () => import('./admin/pages/Produits.jsx'), entry: 'src/admin/pages/Produits.jsx' },
