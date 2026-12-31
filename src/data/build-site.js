@@ -74,6 +74,8 @@ export function buildSite(content) {
     features: [...room.features],
     photoKeys: [...(room.photoKeys ?? [])],
     quantity: room.quantity ?? 1,
+    bathroom: room.bathroom ?? 'commune',
+    bed: room.bed ?? 'grand',
   }))
 
   const faqs = (content.faqs ?? []).map((faq) => ({ q: text(faq.question), a: text(faq.answer) }))

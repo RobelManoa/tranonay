@@ -149,3 +149,17 @@ describe('seed', () => {
     expect(validateContent(seed)).toEqual([])
   })
 })
+
+describe('attributs de chambre', () => {
+  it('refuse une salle de bain ou un lit inconnu', () => {
+    const content = structuredClone(seed)
+    content.rooms[0].bathroom = 'balcon'
+    content.rooms[1].bed = 'canape'
+    const errors = validateContent(content)
+    expect(errors.some((e) => e.includes('rooms[0].bathroom'))).toBe(true)
+    expect(errors.some((e) => e.includes('rooms[1].bed'))).toBe(true)
+  })
+  it('accepte les valeurs du contenu actuel', () => {
+    expect(validateContent(structuredClone(seed))).toEqual([])
+  })
+})

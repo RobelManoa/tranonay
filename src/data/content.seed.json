@@ -83,7 +83,9 @@
         "Terrasse privée"
       ],
       "photoKeys": [],
-      "quantity": 1
+      "quantity": 1,
+      "bathroom": "commune",
+      "bed": "grand"
     },
     {
       "id": "double-tv",
@@ -99,7 +101,9 @@
         "TV"
       ],
       "photoKeys": [],
-      "quantity": 1
+      "quantity": 1,
+      "bathroom": "commune",
+      "bed": "grand"
     },
     {
       "id": "twin",
@@ -115,7 +119,9 @@
         "TV"
       ],
       "photoKeys": [],
-      "quantity": 1
+      "quantity": 1,
+      "bathroom": "commune",
+      "bed": "twin"
     },
     {
       "id": "double-privee",
@@ -131,7 +137,9 @@
         "TV"
       ],
       "photoKeys": [],
-      "quantity": 1
+      "quantity": 1,
+      "bathroom": "privee",
+      "bed": "grand"
     }
   ],
   "lists": {

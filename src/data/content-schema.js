@@ -40,6 +40,8 @@
  * @property {string[]} features
  * @property {string[]} photoKeys
  * @property {number} quantity
+ * @property {'commune' | 'privee'} [bathroom]  salle de bain (pilote la question du parcours de réservation)
+ * @property {'grand' | 'twin'} [bed]  type de lit
  *
  * @typedef {Object} ContentFaq
  * @property {string} question
@@ -168,6 +170,8 @@ export function validateContent(content) {
       if (!isStringArray(r.features)) errors.push(`rooms[${i}].features : liste de textes attendue`)
       if (!isStringArray(r.photoKeys)) errors.push(`rooms[${i}].photoKeys : liste de textes attendue`)
       if (!isNonNegInt(r.quantity)) errors.push(`rooms[${i}].quantity : entier supérieur ou égal à 0 attendu`)
+      if (r.bathroom !== undefined && !['commune', 'privee'].includes(r.bathroom)) errors.push(`rooms[${i}].bathroom : « commune » ou « privee » attendu`)
+      if (r.bed !== undefined && !['grand', 'twin'].includes(r.bed)) errors.push(`rooms[${i}].bed : « grand » ou « twin » attendu`)
     })
   }
 
