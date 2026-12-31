@@ -24,10 +24,14 @@ export function createStockApi(supabase) {
 
     async getSalesDay(day) {
       const header = unwrap(await supabase.from('sales_days').select('day, note').eq('day', day).maybeSingle())
-      const items = unwrap(await supabase.from('sales_day_items').select('product_id, quantity').eq('day', day))
+      const items = unwrap(await supabase.from('sales_day_items').select('product_id, quantity, unit_price').eq('day', day))
       const quantities = {}
-      for (const item of items ?? []) quantities[item.product_id] = item.quantity
-      return { exists: Boolean(header), note: header?.note ?? '', quantities }
+      const prices = {}
+      for (const item of items ?? []) {
+        quantities[item.product_id] = item.quantity
+        prices[item.product_id] = item.unit_price
+      }
+      return { exists: Boolean(header), note: header?.note ?? '', quantities, prices }
     },
 
     async saveSalesDay(day, quantities, note = '') {

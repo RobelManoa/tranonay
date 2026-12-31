@@ -41,17 +41,19 @@ describe('createStockApi', () => {
 
   it('getSalesDay d’une date inconnue renvoie une journée vide', async () => {
     const supabase = fakeSupabase({ tables: { sales_days: { data: null, error: null }, sales_day_items: { data: [], error: null } } })
-    expect(await createStockApi(supabase).getSalesDay('2026-12-30')).toEqual({ exists: false, note: '', quantities: {} })
+    expect(await createStockApi(supabase).getSalesDay('2026-12-30')).toEqual({ exists: false, note: '', quantities: {}, prices: {} })
   })
 
   it('getSalesDay renvoie les quantités par produit', async () => {
     const supabase = fakeSupabase({
       tables: {
         sales_days: { data: { day: '2026-12-30', note: 'Soirée' }, error: null },
-        sales_day_items: { data: [{ product_id: 1, quantity: 5 }, { product_id: 2, quantity: 2 }], error: null },
+        sales_day_items: { data: [{ product_id: 1, quantity: 5, unit_price: 5000 }, { product_id: 2, quantity: 2, unit_price: 2000 }], error: null },
       },
     })
-    expect(await createStockApi(supabase).getSalesDay('2026-12-30')).toEqual({ exists: true, note: 'Soirée', quantities: { 1: 5, 2: 2 } })
+    expect(await createStockApi(supabase).getSalesDay('2026-12-30')).toEqual({
+      exists: true, note: 'Soirée', quantities: { 1: 5, 2: 2 }, prices: { 1: 5000, 2: 2000 },
+    })
   })
 
   it('saveProduct crée ou modifie selon la présence d’un identifiant', async () => {

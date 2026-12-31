@@ -1,7 +1,159 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { formatAr, formatDateFr } from '../../lib/format.js'
+import ActionButton from '../components/ActionButton.jsx'
+import Notice from '../components/Notice.jsx'
+import QuantityStepper from '../components/QuantityStepper.jsx'
+import { getStockApi } from '../stock/api.js'
+import { isFutureDay, todayInAntananarivo } from '../stock/dates.js'
+import { parseQuantity } from '../stock/quantity.js'
+
+const EMPTY_DAY = { exists: false, quantities: {}, prices: {} }
+
+/** Une quantité vide compte pour 0 ; sinon la saisie doit être un entier. */
+const readQuantity = (raw) => (String(raw ?? '').trim() === '' ? { value: 0 } : parseQuantity(raw))
+
 export function Component() {
+  const api = useMemo(() => getStockApi(), [])
+  const today = todayInAntananarivo()
+  const [day, setDay] = useState(today)
+  const [products, setProducts] = useState(null)
+  const [saved, setSaved] = useState(EMPTY_DAY)
+  const [values, setValues] = useState({})
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [lineErrors, setLineErrors] = useState({})
+
+  const loadProducts = useCallback(async () => {
+    const overview = await api.loadStockOverview(todayInAntananarivo())
+    setProducts(overview.products)
+  }, [api])
+
+  const loadDay = useCallback(
+    async (target) => {
+      const data = await api.getSalesDay(target)
+      setSaved(data)
+      setValues(Object.fromEntries(Object.entries(data.quantities).map(([id, quantity]) => [id, String(quantity)])))
+      setLineErrors({})
+    },
+    [api],
+  )
+
+  useEffect(() => {
+    loadProducts().catch((e) => setError(e.message))
+  }, [loadProducts])
+
+  useEffect(() => {
+    if (!day) return undefined
+    if (isFutureDay(day)) {
+      setError('Cette date est dans le futur.')
+      return undefined
+    }
+    let current = true
+    setError('')
+    api.getSalesDay(day)
+      .then((data) => {
+        if (!current) return
+        setSaved(data)
+        setValues(Object.fromEntries(Object.entries(data.quantities).map(([id, quantity]) => [id, String(quantity)])))
+        setLineErrors({})
+      })
+      .catch((e) => current && setError(e.message))
+    return () => {
+      current = false
+    }
+  }, [api, day])
+
+  const handleError = (message) => {
+    setError(message)
+    if (!message) setSuccess('')
+  }
+
+  const shown = useMemo(
+    () => (products ?? []).filter((p) => p.active || (saved.quantities[p.id] ?? 0) > 0),
+    [products, saved],
+  )
+
+  const lines = shown.map((product) => {
+    const parsed = readQuantity(values[product.id])
+    const savedQty = saved.quantities[product.id] ?? 0
+    const quantity = parsed.error ? null : parsed.value
+    const price = quantity === savedQty && saved.prices[product.id] !== undefined ? saved.prices[product.id] : product.sell_price
+    return {
+      product,
+      quantity,
+      subtotal: quantity === null ? 0 : quantity * price,
+      check: quantity !== null && product.stock - (quantity - savedQty) < 0,
+      readOnly: !product.active,
+    }
+  })
+  const total = lines.reduce((sum, line) => sum + line.subtotal, 0)
+
+  async function save() {
+    const errors = {}
+    const quantities = {}
+    for (const { product } of lines) {
+      const parsed = readQuantity(values[product.id])
+      if (parsed.error) errors[product.id] = parsed.error
+      else quantities[product.id] = parsed.value
+    }
+    setLineErrors(errors)
+    const bad = shown.filter((p) => errors[p.id])
+    if (bad.length > 0) throw new Error(`Corrigez les quantités : ${bad.map((p) => p.name).join(', ')}.`)
+    await api.saveSalesDay(day, quantities, '')
+    setSuccess(`Journée du ${formatDateFr(day)} enregistrée.`)
+    await Promise.all([loadProducts(), loadDay(day)])
+  }
+
   return (
-    <section>
+    <section className="space-y-6">
       <h1 className="font-display text-3xl font-semibold text-[#2B211B]">Comptes du jour</h1>
+
+      <div className="max-w-xs">
+        <label className="field-label" htmlFor="jour">Date</label>
+        <input id="jour" type="date" className="input-field" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
+      </div>
+
+      {saved.exists && <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">Journée déjà saisie : vous la modifiez.</p>}
+
+      {products === null ? (
+        <p className="text-slate-700">Chargement…</p>
+      ) : shown.length === 0 ? (
+        <p className="text-slate-700">Aucun produit actif. Ajoutez vos boissons dans l'écran Produits.</p>
+      ) : (
+        <ul className="space-y-3">
+          {lines.map(({ product, subtotal, check, readOnly }) => (
+            <li key={product.id} className="card-surface flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold text-[#2B211B]">{product.name}</p>
+                <p className="text-sm text-slate-700">
+                  {formatAr(product.sell_price)} la {product.unit}
+                  {readOnly && ' · produit désactivé'}
+                </p>
+                {check && <p className="mt-1 text-sm font-semibold text-amber-800">Stock à vérifier</p>}
+                {lineErrors[product.id] && <p className="mt-1 text-sm font-semibold text-red-800">{lineErrors[product.id]}</p>}
+              </div>
+              <div className="flex items-center gap-4">
+                <QuantityStepper
+                  label={`${product.name}, quantité vendue`}
+                  value={values[product.id] ?? ''}
+                  disabled={readOnly}
+                  onChange={(value) => setValues((current) => ({ ...current, [product.id]: value }))}
+                />
+                <p className="w-24 text-right text-sm font-semibold text-[#2B211B]">{formatAr(subtotal)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="text-lg font-semibold text-[#2B211B]">Total de la journée : {formatAr(total)}</p>
+
+      <Notice kind="error">{error}</Notice>
+      <Notice kind="success">{success}</Notice>
+
+      <ActionButton onAction={save} onError={handleError} pendingLabel="Enregistrement…" disabled={products === null || !day || isFutureDay(day)}>
+        Enregistrer la journée
+      </ActionButton>
     </section>
   )
 }
