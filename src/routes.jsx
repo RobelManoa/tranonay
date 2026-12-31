@@ -18,7 +18,9 @@ export const routes = [
       { path: 'connexion', lazy: () => import('./account/Connexion.jsx'), entry: 'src/account/Connexion.jsx' },
       // Réservation et espace client : chargés à la demande, noindex, absents du sitemap, non reliés aux pages publiques avant l'ouverture.
       { path: 'reserver', lazy: () => import('./booking/Reserver.jsx'), entry: 'src/booking/Reserver.jsx' },
-      { path: 'mes-reservations', lazy: () => import('./booking/MesReservations.jsx'), entry: 'src/booking/MesReservations.jsx' },
+      { path: 'mon-compte', lazy: () => import('./account/MonCompte.jsx'), entry: 'src/account/MonCompte.jsx' },
+      // Ancienne adresse de la liste des réservations : même page que « Mon compte ».
+      { path: 'mes-reservations', lazy: () => import('./account/MonCompte.jsx'), entry: 'src/account/MonCompte.jsx' },
       { path: 'mes-reservations/:ticket/recu', lazy: () => import('./booking/Recu.jsx'), entry: 'src/booking/Recu.jsx' },
       // /404 est pré-rendue (servie par Netlify pour les URL inconnues) ; * couvre la navigation côté client.
       { path: '404', lazy: () => import('./pages/NotFound.jsx'), entry: 'src/pages/NotFound.jsx' },

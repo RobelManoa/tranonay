@@ -15,7 +15,7 @@ export function Component() {
   const returnPath = safeReturnPath(params.get('retour'))
 
   // 'signin' | 'signup' | 'code' | 'forgot' | 'reset'
-  const [mode, setMode] = useState('signin')
+  const [mode, setMode] = useState(params.get('onglet') === 'inscription' ? 'signup' : 'signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
@@ -218,12 +218,12 @@ export function Component() {
       <section className="px-4 py-12 sm:py-16">
         <div className="card-surface mx-auto w-full max-w-md">
           <h1 className="text-2xl sm:text-3xl">
-            {mode === 'code' ? 'Confirmez votre adresse' : mode === 'forgot' || mode === 'reset' ? 'Mot de passe oublié' : 'Mon compte'}
+            {mode === 'code' ? 'Confirmez votre adresse' : mode === 'forgot' || mode === 'reset' ? 'Mot de passe oublié' : mode === 'signup' ? 'Créer un compte' : 'Connexion'}
           </h1>
 
           {(mode === 'signin' || mode === 'signup') && (
             <>
-              <div role="tablist" aria-label="Mon compte" className="mt-6 flex gap-2 rounded-2xl bg-white p-1 ring-1 ring-black/5">
+              <div role="tablist" aria-label="Connexion ou création de compte" className="mt-6 flex gap-2 rounded-2xl bg-white p-1 ring-1 ring-black/5">
                 <button type="button" role="tab" aria-selected={mode === 'signin'} className={tab(mode === 'signin')} onClick={() => goTo('signin')}>
                   Connexion
                 </button>

@@ -15,6 +15,18 @@ describe('profil', () => {
   })
 })
 
+describe('getEmail', () => {
+  it("renvoie l'adresse e-mail de la session", async () => {
+    const supabase = { auth: { getSession: async () => ({ data: { session: { access_token: 't', user: { id: 'u1', email: 'client@example.test' } } } }) } }
+    expect(await createBookingApi(supabase).getEmail()).toBe('client@example.test')
+  })
+
+  it('refuse sans session', async () => {
+    const supabase = { auth: { getSession: async () => ({ data: { session: null } }) } }
+    await expect(createBookingApi(supabase).getEmail()).rejects.toThrow('Votre session a expiré')
+  })
+})
+
 describe('createBookingApi', () => {
   const request = { formula: 'privatisation', start: '2099-01-10', end: '2099-01-10', slots: ['jour'], idempotencyKey: 'cle-unique-1' }
 

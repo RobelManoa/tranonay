@@ -28,6 +28,11 @@ export function createBookingApi(supabase, { fetchFn = (...args) => fetch(...arg
   return {
     getInfo: () => rpc('get_booking_info'),
 
+    async getEmail() {
+      const { user } = await userAndToken()
+      return user.email ?? ''
+    },
+
     async getAvailability(from, to) {
       return (await rpc('get_availability', { p_from: from, p_to: to })) ?? []
     },

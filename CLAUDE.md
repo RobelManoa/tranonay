@@ -29,7 +29,7 @@ toutes les réponses, messages d'interface, commits et documents sont en frança
 - Tests de bout en bout : `SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY= SUPABASE_ANON_KEY= VITE_SUPABASE_ANON_KEY= npm run e2e`
   (réinitialise la base locale : le compte administrateur de test disparaît alors, il se recrée sur demande).
 - Compte administrateur de test **local uniquement** : `admin@gmail.com` / `Motdepasse123` (jamais sur la base en ligne).
-- Connexion administrateur : `/admin/connexion`. Clients : `/connexion`.
+- Connexion administrateur : `/admin/connexion`. Clients : `/connexion` (en-tête du site : « Connexion » / « Mon compte ») ; espace client `/mon-compte`. Codes e-mail en local : Mailpit http://127.0.0.1:54324.
 
 ## Architecture en bref
 
@@ -84,5 +84,5 @@ OAuth ; décider du tarif de la réception avec service interne.
 Revue de la phase 2/3 (non corrigés) : recherche admin sans chiffre = liste inchangée ; limite d'invités de la réception contrôlée seulement dans l'interface ; « 2 heures » écrit en dur dans le texte client ; montant reçu saisi avec espaces refusé ; `refresh()` non appelé sur Calendrier/détail ; erreur de rechargement affichée comme échec d'action ; demande d'annulation non classable sans annuler ; rewrites Netlify à vérifier pour `/mes-reservations/…/recu` et `/admin/reservations/<id>` ; `db:test` exige une base réinitialisée (`db:reset` avant, surtout après `e2e`).
 
 Pas de bouton « Réessayer » sur les échecs de chargement ; dialogues sans piège de focus ; règle « emplacement non vide
-non désactivable » seulement dans l'interface ; pas de bouton de déconnexion côté client ; `@dnd-kit` inutilisé ; Node 22 sur
+non désactivable » seulement dans l'interface ; `@dnd-kit` inutilisé ; Node 22 sur
 Netlify vs Node 24 en local ; lectures sans pagination (limite Supabase 1000 lignes).

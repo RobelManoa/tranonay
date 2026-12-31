@@ -325,7 +325,7 @@ function Wizard() {
         <section className="space-y-4" aria-label="Votre ticket">
           <Notice kind="success">Votre ticket est créé. Les dates sont retenues pendant 2 heures.</Notice>
           <TicketCard booking={booking} info={info} api={api} onChange={async () => setBooking((await api.listMyBookings()).find((b) => b.id === booking.id) ?? booking)} />
-          <Link className={linkButton} to="/mes-reservations">Voir toutes mes réservations</Link>
+          <Link className={linkButton} to="/mon-compte">Voir mon compte et mes réservations</Link>
         </section>
       )}
     </Shell>

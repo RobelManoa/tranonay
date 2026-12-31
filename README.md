@@ -117,7 +117,7 @@ s'appliquent avec `npx supabase db push`, après celles de la phase 1. Aucune va
 
 ### Réservations (phase 2, en cours de test)
 
-- **Côté client** (`/reserver`, `/mes-reservations`, reçu `/mes-reservations/CLT-004/recu`) : non reliés aux pages publiques tant que
+- **Côté client** : « Connexion » / « Mon compte » dans l'en-tête du site, page **`/mon-compte`** (coordonnées modifiables, déconnexion, réservations en cours avec paiement et annulation, historique avec reçus), `/reserver`, reçu `/mes-reservations/CLT-004/recu` (`/mes-reservations` mène à la même page que `/mon-compte`) : non reliés aux pages publiques tant que
   la phase 3 n'est pas faite. Parcours : offre → questions → dates → précisions → récapitulatif → ticket `CLT-004`, dates retenues 2 h.
   Le prix, l'acompte (30 %, arrondi à 100 Ar au-dessus) et la disponibilité sont **calculés côté serveur** (fonction Netlify
   `create-booking` + fonction SQL `create_booking`, verrou contre les doubles réservations). Paiement : code USSD MVola statique et

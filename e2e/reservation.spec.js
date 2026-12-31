@@ -19,6 +19,7 @@ async function loginAsClient(page, next) {
   await page.getByLabel('Adresse e-mail').fill(client.email)
   await page.getByLabel('Mot de passe', { exact: true }).fill(client.password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page).toHaveURL(`${BASE_URL}${next}`)
 }
 
 test('réserver, déclarer le transfert, être validé, voir le reçu, puis trouver les dates prises', async ({ browser }) => {
@@ -66,10 +67,20 @@ test('réserver, déclarer le transfert, être validé, voir le reçu, puis trou
   await expect(adminPage.getByText('Paiement validé.')).toBeVisible()
 
   // 5. Le client voit sa réservation confirmée et son reçu.
-  await clientPage.goto('/mes-reservations')
+  await clientPage.goto('/')
+  await clientPage.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Mon compte' }).click()
+  await expect(clientPage).toHaveURL(`${BASE_URL}/mon-compte`)
+  await expect(clientPage.getByRole('region', { name: 'Réservations en cours' }).getByRole('article', { name: 'Ticket CLT-001' })).toBeVisible()
   await clientPage.getByRole('link', { name: 'Voir le reçu' }).click()
   await expect(clientPage.getByRole('article', { name: "Reçu d'acompte" })).toContainText("Reçu d'acompte CLT-001")
   await expect(clientPage).toHaveURL(`${BASE_URL}/mes-reservations/CLT-001/recu`)
+
+  // 5 bis. Le visiteur déconnecté retrouve « Connexion » dans l'en-tête.
+  await clientPage.goto('/mon-compte')
+  await clientPage.getByRole('button', { name: 'Se déconnecter' }).click()
+  await expect(clientPage).toHaveURL(`${BASE_URL}/`)
+  await expect(clientPage.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Connexion' })).toBeVisible()
+  await loginAsClient(clientPage, '/reserver')
 
   // 6. Une nouvelle demande sur les mêmes dates est refusée : le calendrier les signale, le serveur confirme.
   await clientPage.goto('/reserver')

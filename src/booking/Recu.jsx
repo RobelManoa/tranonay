@@ -40,7 +40,7 @@ function Receipt({ booking, info }) {
       <p className="text-xs text-slate-600">Ce reçu atteste du paiement de l'acompte ; ce n'est pas une facture.</p>
       <div className="no-print flex flex-wrap gap-2">
         <button type="button" className="btn-primary touch-target" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</button>
-        <Link className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[#9A3412] underline underline-offset-2" to="/mes-reservations">Retour à mes réservations</Link>
+        <Link className="touch-target rounded-xl px-3 py-2 text-sm font-semibold text-[#9A3412] underline underline-offset-2" to="/mon-compte">Retour à mon compte</Link>
       </div>
     </article>
   )
