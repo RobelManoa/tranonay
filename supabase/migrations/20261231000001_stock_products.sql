@@ -7,7 +7,7 @@ create table public.products (
   name                text not null check (char_length(btrim(name)) between 1 and 80),
   category            text not null default 'Autres' check (char_length(btrim(category)) between 1 and 60),
   unit                text not null default 'unité' check (char_length(btrim(unit)) between 1 and 30),
-  sell_price          integer not null check (sell_price >= 0),
+  sell_price          integer not null check (sell_price between 0 and 100000000),
   low_stock_threshold integer not null default 6 check (low_stock_threshold >= 0),
   active              boolean not null default true,
   position            integer not null default 0,
@@ -37,7 +37,7 @@ create table public.sales_day_items (
   product_id bigint not null references public.products (id) on delete restrict,
   quantity   integer not null check (quantity > 0),
   unit_price integer not null check (unit_price >= 0),
-  line_total integer generated always as (quantity * unit_price) stored,
+  line_total bigint generated always as (quantity::bigint * unit_price) stored,
   primary key (day, product_id)
 );
 
@@ -58,7 +58,7 @@ create trigger stock_movements_no_truncate
   before truncate on public.stock_movements
   for each statement execute function public.append_only_guard();
 
--- RLS : tout est réservé à l'administrateur ; le journal est lisible seulement.
+-- RLS : tout est réservé à l'administrateur ; le journal et les comptes du jour sont lisibles seulement (écriture par fonctions).
 alter table public.products enable row level security;
 alter table public.stock_movements enable row level security;
 alter table public.sales_days enable row level security;
@@ -66,16 +66,16 @@ alter table public.sales_day_items enable row level security;
 
 create policy products_admin_all on public.products
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy sales_days_admin_all on public.sales_days
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy sales_day_items_admin_all on public.sales_day_items
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy sales_days_admin_select on public.sales_days
+  for select to authenticated using (public.is_admin());
+create policy sales_day_items_admin_select on public.sales_day_items
+  for select to authenticated using (public.is_admin());
 create policy stock_movements_admin_select on public.stock_movements
   for select to authenticated using (public.is_admin());
 
 revoke all on public.products, public.stock_movements, public.sales_days, public.sales_day_items from anon;
-revoke all on public.stock_movements from authenticated;
-grant select on public.stock_movements to authenticated;
+revoke all on public.stock_movements, public.sales_days, public.sales_day_items from authenticated;
+grant select on public.stock_movements, public.sales_days, public.sales_day_items to authenticated;
 
 create view public.product_stock with (security_invoker = true) as
   select p.id as product_id, coalesce(sum(m.quantity), 0)::integer as quantity
@@ -125,7 +125,7 @@ set search_path = ''
 as $$
 begin
   perform public.stock_assert_admin();
-  if p_quantity is null or p_quantity < 1 then
+  if p_quantity is null or p_quantity < 1 or p_quantity > 1000000 then
     raise exception 'Quantité invalide.';
   end if;
   perform public.stock_assert_day(p_day);
@@ -164,7 +164,7 @@ declare
   v_gap integer;
 begin
   perform public.stock_assert_admin();
-  if p_counted is null or p_counted < 0 then
+  if p_counted is null or p_counted < 0 or p_counted > 1000000 then
     raise exception 'Quantité invalide.';
   end if;
   perform 1 from public.products where id = p_product_id for update;
@@ -206,11 +206,11 @@ begin
     select 1 from jsonb_array_elements(p_items) e
     where jsonb_typeof(e) <> 'object'
       or coalesce(e->>'product_id', '') !~ '^[0-9]{1,15}$'
-      or coalesce(e->>'quantity', '') !~ '^[0-9]{1,9}$'
+      or coalesce(e->>'quantity', '') !~ '^([0-9]{1,6}|1000000)$'
   ) then
     raise exception 'Quantité invalide.';
   end if;
-  if (select count(*) <> count(distinct e->>'product_id') from jsonb_array_elements(p_items) e) then
+  if (select count(*) <> count(distinct (e->>'product_id')::bigint) from jsonb_array_elements(p_items) e) then
     raise exception 'Produit en double.';
   end if;
 

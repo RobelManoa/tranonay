@@ -1,7 +1,13 @@
 -- Matériel du lieu : emplacements, articles, journal de mouvements, fonctions d'administration.
 begin;
 
-select plan(69);
+select plan(72);
+
+-- Une base qui contient déjà des données (essais, e2e) ne doit pas fausser les comptages : on repart de zéro dans cette transaction.
+set local session_replication_role = replica;
+delete from public.equipment_movements;
+delete from public.equipment_items;
+set local session_replication_role = origin;
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@test.local'),
@@ -133,6 +139,14 @@ select ok((select count(*) > 0 from equipment_movements where location_id = (sel
 update equipment_items set active = false where name = 'Chaise blanche';
 select throws_ok($$select public.add_equipment((select id from equipment_items where name = 'Chaise blanche'),
   (select id from loc where name = 'Rez-de-chaussée'), 1, current_date)$$, 'P0001', 'Cet article est désactivé.', 'ajout sur un article désactivé refusé');
+
+
+-- Bornes
+select throws_ok($$select public.add_equipment((select id from equipment_items where name = 'Chaise blanche'),
+  (select id from loc where name = 'Rez-de-chaussée'), 1000001, current_date)$$, 'P0001', 'Quantité invalide.', 'ajout au-delà de 1 000 000 refusé');
+select throws_ok($$select public.create_equipment_item('Énorme', 'Mobilier', null, jsonb_build_array(
+  jsonb_build_object('location_id', (select id from loc where name = 'Rez-de-chaussée'), 'quantity', 1000001)))$$, 'P0001', 'Quantité invalide.', 'quantité de départ au-delà de 1 000 000 refusée');
+select throws_ok($$select public.create_equipment_item('Précieux', 'Mobilier', 100000001, '[]'::jsonb)$$, '23514', null, 'valeur de remplacement au-delà de 100 000 000 refusée');
 
 -- Journal en ajout seul
 select throws_ok($$update equipment_movements set note = 'x'$$, '42501', null, 'l''administrateur ne modifie pas le journal');

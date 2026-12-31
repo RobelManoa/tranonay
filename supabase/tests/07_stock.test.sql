@@ -1,7 +1,15 @@
 -- Boissons : produits, journal de mouvements, comptes du jour.
 begin;
 
-select plan(74);
+select plan(80);
+
+-- Une base qui contient déjà des données (essais, e2e) ne doit pas fausser les comptages : on repart de zéro dans cette transaction.
+set local session_replication_role = replica;
+delete from public.stock_movements;
+delete from public.sales_day_items;
+delete from public.sales_days;
+delete from public.products;
+set local session_replication_role = origin;
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'admin@test.local'),
@@ -129,6 +137,18 @@ select throws_ok($$select public.save_sales_day((now() at time zone 'Indian/Anta
   jsonb_build_array(jsonb_build_object('product_id', (select id from ids where name = 'Soda test'), 'quantity', 1)))$$, 'P0001', 'Ce produit est désactivé.', 'nouvelle vente d''un produit désactivé refusée');
 select lives_ok($$select public.save_sales_day((now() at time zone 'Indian/Antananarivo')::date - 2,
   jsonb_build_array(jsonb_build_object('product_id', (select id from ids where name = 'Soda test'), 'quantity', 15)))$$, 'journée passée d''un produit désactivé resaisissable');
+
+
+-- Bornes, écritures directes et doublons déguisés
+select throws_ok($$insert into products (name, sell_price) values ('Cher', 100000001)$$, '23514', null, 'prix de vente supérieur à 100 000 000 refusé');
+select throws_ok($$select public.receive_stock((select id from ids where name = 'Bière test'), 1000001, current_date)$$, 'P0001', 'Quantité invalide.', 'réception au-delà de 1 000 000 refusée');
+select throws_ok($$select public.save_sales_day((now() at time zone 'Indian/Antananarivo')::date - 5,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from ids where name = 'Bière test'), 'quantity', 1000001)))$$, 'P0001', 'Quantité invalide.', 'vente au-delà de 1 000 000 refusée');
+select throws_ok($$select public.save_sales_day((now() at time zone 'Indian/Antananarivo')::date - 5,
+  jsonb_build_array(jsonb_build_object('product_id', (select id from ids where name = 'Bière test')::text, 'quantity', 1),
+                    jsonb_build_object('product_id', '0' || (select id from ids where name = 'Bière test')::text, 'quantity', 1)))$$, 'P0001', 'Produit en double.', 'identifiant écrit avec un zéro devant : doublon détecté');
+select throws_ok($$insert into sales_days (day) values (current_date)$$, '42501', null, 'l''administrateur n''écrit pas directement dans sales_days');
+select throws_ok($$delete from sales_day_items$$, '42501', null, 'l''administrateur ne supprime pas directement des lignes de ventes');
 
 -- Journal en ajout seul, produits non supprimables
 select throws_ok($$update stock_movements set note = 'x'$$, '42501', null, 'l''administrateur ne modifie pas le journal');

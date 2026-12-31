@@ -19,7 +19,7 @@ create table public.equipment_items (
   id                bigint generated always as identity primary key,
   name              text not null check (char_length(btrim(name)) between 1 and 80),
   category          text not null default 'Autres' check (char_length(btrim(category)) between 1 and 60),
-  replacement_value integer check (replacement_value >= 0),
+  replacement_value integer check (replacement_value between 0 and 100000000),
   active            boolean not null default true,
   created_at        timestamptz not null default now()
 );
@@ -137,11 +137,11 @@ begin
     select 1 from jsonb_array_elements(p_quantities) e
     where jsonb_typeof(e) <> 'object'
       or coalesce(e->>'location_id', '') !~ '^[0-9]{1,15}$'
-      or coalesce(e->>'quantity', '') !~ '^[0-9]{1,9}$'
+      or coalesce(e->>'quantity', '') !~ '^([0-9]{1,6}|1000000)$'
   ) then
     raise exception 'Quantité invalide.';
   end if;
-  if (select count(*) <> count(distinct e->>'location_id') from jsonb_array_elements(p_quantities) e) then
+  if (select count(*) <> count(distinct (e->>'location_id')::bigint) from jsonb_array_elements(p_quantities) e) then
     raise exception 'Emplacement en double.';
   end if;
 
@@ -178,7 +178,7 @@ set search_path = ''
 as $$
 begin
   perform public.stock_assert_admin();
-  if p_quantity is null or p_quantity < 1 then
+  if p_quantity is null or p_quantity < 1 or p_quantity > 1000000 then
     raise exception 'Quantité invalide.';
   end if;
   perform public.stock_assert_day(p_day);
@@ -196,7 +196,7 @@ set search_path = ''
 as $$
 begin
   perform public.stock_assert_admin();
-  if p_quantity is null or p_quantity < 1 then
+  if p_quantity is null or p_quantity < 1 or p_quantity > 1000000 then
     raise exception 'Quantité invalide.';
   end if;
   if p_kind is null or p_kind not in ('breakage', 'loss') then
@@ -220,7 +220,7 @@ declare
   v_transfer uuid := gen_random_uuid();
 begin
   perform public.stock_assert_admin();
-  if p_quantity is null or p_quantity < 1 then
+  if p_quantity is null or p_quantity < 1 or p_quantity > 1000000 then
     raise exception 'Quantité invalide.';
   end if;
   perform public.stock_assert_day(p_day);
@@ -247,7 +247,7 @@ declare
   v_gap integer;
 begin
   perform public.stock_assert_admin();
-  if p_counted is null or p_counted < 0 then
+  if p_counted is null or p_counted < 0 or p_counted > 1000000 then
     raise exception 'Quantité invalide.';
   end if;
   perform public.stock_assert_day(p_day);
