@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { formatAr, formatDateFr } from '../../lib/format.js'
 import ActionButton from '../components/ActionButton.jsx'
 import Notice from '../components/Notice.jsx'
@@ -20,6 +20,7 @@ export function Component() {
   const [success, setSuccess] = useState('')
   const [lineErrors, setLineErrors] = useState({})
   const [loadingDay, setLoadingDay] = useState(true)
+  const shownDay = useRef(day)
 
   const loadProducts = useCallback(async () => {
     const overview = await api.loadStockOverview(todayInAntananarivo())
@@ -29,6 +30,8 @@ export function Component() {
   const loadDay = useCallback(
     async (target) => {
       const data = await api.getSalesDay(target)
+      // Une autre date est affichée entre-temps : ce résultat ne la concerne pas.
+      if (shownDay.current !== target) return
       setSaved(data)
       setValues(Object.fromEntries(Object.entries(data.quantities).map(([id, quantity]) => [id, String(quantity)])))
       setLineErrors({})
@@ -60,8 +63,10 @@ export function Component() {
       })
       .catch((e) => {
         if (!current) return
+        // Échec : on n'affiche plus les quantités d'une autre date et la saisie reste bloquée jusqu'au choix d'une date qui se charge.
+        setSaved(EMPTY_DAY)
+        setValues({})
         setError(e.message)
-        setLoadingDay(false)
       })
     return () => {
       current = false
@@ -118,6 +123,7 @@ export function Component() {
       <div className="max-w-xs">
         <label className="field-label" htmlFor="jour">Date</label>
         <input id="jour" type="date" className="input-field" value={day} max={today} onChange={(event) => {
+            shownDay.current = event.target.value
             setDay(event.target.value)
             setLoadingDay(true)
             setError('')

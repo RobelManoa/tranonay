@@ -28,6 +28,7 @@ export function Component() {
   const [data, setData] = useState(null)
   const [locationId, setLocationId] = useState(null)
   const [query, setQuery] = useState('')
+  const [showInactive, setShowInactive] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
@@ -64,7 +65,7 @@ export function Component() {
   const { items, locations, stockRows, movements } = data
   const activeLocations = locations.filter((l) => l.active)
   const summary = summarize({ items, stockRows, movements, today })
-  const visible = filterByLocation(items, stockRows, locationId).filter((item) => matchesSearch(item.name, query))
+  const visible = filterByLocation(items, stockRows, locationId, { includeInactive: showInactive }).filter((item) => matchesSearch(item.name, query))
   const groups = groupByCategory(visible)
   const categories = [...new Set(items.map((item) => item.category))]
 
@@ -128,6 +129,11 @@ export function Component() {
         <input id="recherche-materiel" className="input-field" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
       </div>
 
+      <label className="flex items-center gap-2 text-sm font-semibold text-[#2B211B]">
+        <input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} />
+        Afficher les articles désactivés
+      </label>
+
       <Notice kind="success">{success}</Notice>
       {!formOpen && <Notice kind="error">{error}</Notice>}
 
@@ -150,6 +156,7 @@ export function Component() {
                       <Link to={`/admin/materiel/${item.id}`} className="font-semibold text-[#2B211B] underline-offset-2 hover:underline">
                         {item.name} — {locationId === null ? total : (byLocation[locationId] ?? 0)}
                       </Link>
+                      {!item.active && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Désactivé</span>}
                       {locationId === null && <p className="mt-1 text-sm text-slate-700">{breakdown || 'Aucun exemplaire en stock'}</p>}
                     </li>
                   )

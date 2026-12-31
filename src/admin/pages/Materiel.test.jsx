@@ -129,6 +129,15 @@ describe('Materiel', () => {
     })
   })
 
+  it('montre les articles désactivés sur demande, pour pouvoir les réactiver', async () => {
+    api.listItems.mockResolvedValue([...items, { id: 5, name: 'Vieux fauteuil', category: 'Mobilier', replacement_value: null, active: false }])
+    const list = await renderPage()
+    expect(flat(list)).not.toContain('Vieux fauteuil')
+    await userEvent.click(screen.getByLabelText('Afficher les articles désactivés'))
+    expect(flat(screen.getByRole('list', { name: 'Articles' }))).toContain('Vieux fauteuil')
+    expect(flat(screen.getByRole('list', { name: 'Articles' }))).toContain('Désactivé')
+  })
+
   it('propose de gérer les emplacements', async () => {
     await renderPage()
     expect(screen.getByRole('link', { name: 'Gérer les emplacements' }).getAttribute('href')).toBe('/admin/materiel/emplacements')

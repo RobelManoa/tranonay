@@ -51,6 +51,18 @@ describe('filterByLocation', () => {
   })
 })
 
+describe('filterByLocation avec les articles désactivés', () => {
+  const items = [{ id: 1, active: true }, { id: 4, active: false }]
+  it('les inclut sur demande', () => {
+    expect(filterByLocation(items, stockRows, null, { includeInactive: true }).map((i) => i.id)).toEqual([1, 4])
+  })
+  it('garde le filtre par étage pour les désactivés', () => {
+    const rows = [...stockRows, { item_id: 4, location_id: 12, quantity: 2 }]
+    expect(filterByLocation(items, rows, 12, { includeInactive: true }).map((i) => i.id)).toEqual([1, 4])
+    expect(filterByLocation(items, rows, 10, { includeInactive: true }).map((i) => i.id)).toEqual([1])
+  })
+})
+
 describe('groupByCategory', () => {
   it('trie les catégories et les articles en français, accents ignorés', () => {
     const groups = groupByCategory([

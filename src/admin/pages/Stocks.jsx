@@ -188,9 +188,10 @@ export function Component() {
           action={dialog.action}
           today={today}
           onClose={() => setDialog(null)}
-          onDone={async () => {
-            await reload()
+          onDone={() => {
+            // L'écriture a réussi : on ferme la boîte avant de recharger, pour qu'un échec du rechargement ne fasse pas rejouer l'écriture.
             setDialog(null)
+            reload().catch((e) => setError(e.message))
           }}
         />
       )}

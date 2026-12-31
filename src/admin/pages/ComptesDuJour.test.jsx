@@ -109,6 +109,31 @@ describe('ComptesDuJour', () => {
     expect(qty('Bière test').value).toBe('9')
   })
 
+  it('garde la saisie bloquée quand le chargement de la nouvelle date échoue', async () => {
+    api.getSalesDay.mockResolvedValue({ exists: true, note: '', quantities: { 1: 5 }, prices: { 1: 5000 } })
+    await renderPage()
+    await waitFor(() => expect(qty('Bière test').value).toBe('5'))
+    api.getSalesDay.mockRejectedValue(new Error('Connexion impossible. Vérifiez votre connexion internet puis réessayez.'))
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-30' } })
+    expect((await screen.findByRole('alert')).textContent).toContain('Connexion impossible')
+    expect(qty('Bière test').disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Enregistrer la journée' }).disabled).toBe(true)
+    expect(screen.queryByText('Journée déjà saisie : vous la modifiez.')).toBeNull()
+  })
+
+  it('n’écrase pas la date affichée par le rechargement d’une date précédente', async () => {
+    api.getSalesDay.mockImplementation(async (d) =>
+      d === '2027-01-01' ? { exists: true, note: '', quantities: { 1: 5 }, prices: { 1: 5000 } } : { exists: true, note: '', quantities: { 1: 9 }, prices: { 1: 5000 } })
+    api.saveSalesDay.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 80)))
+    await renderPage()
+    await waitFor(() => expect(qty('Bière test').value).toBe('5'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer la journée' }))
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-30' } })
+    await waitFor(() => expect(qty('Bière test').value).toBe('9'))
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(qty('Bière test').value).toBe('9')
+  })
+
   it('recharge les quantités quand on change de date', async () => {
     await renderPage()
     api.getSalesDay.mockResolvedValue({ exists: true, note: '', quantities: { 1: 9 }, prices: { 1: 5000 } })

@@ -145,6 +145,20 @@ describe('Stocks', () => {
     })
   })
 
+  it('ferme la boîte et signale l’échec du rechargement sans rejouer l’écriture', async () => {
+    const first = overview({ products: [product(1, 'Bière test', 21)], perDay: {} })
+    api.loadStockOverview.mockReset()
+    api.loadStockOverview.mockResolvedValueOnce(first).mockRejectedValueOnce(new Error('Connexion impossible. Vérifiez votre connexion internet puis réessayez.'))
+    render(<Stocks />)
+    await userEvent.click((await card('Bière test')).getByRole('button', { name: 'Réception' }))
+    const dialog = screen.getByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('Quantité'), '24')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la réception' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect((await screen.findByRole('alert')).textContent).toContain('Connexion impossible')
+    expect(api.receiveStock).toHaveBeenCalledTimes(1)
+  })
+
   it('enregistre une perte', async () => {
     render(<Stocks />)
     await userEvent.click((await card('Bière test')).getByRole('button', { name: 'Perte ou casse' }))

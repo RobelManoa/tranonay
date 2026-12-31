@@ -25,11 +25,11 @@ export function summarize({ items, stockRows, movements, today }) {
   return { itemCount: active.length, totalValue, lossValue30 }
 }
 
-export function filterByLocation(items, stockRows, locationId) {
-  const active = items.filter((item) => item.active)
-  if (locationId === null) return active
+export function filterByLocation(items, stockRows, locationId, { includeInactive = false } = {}) {
+  const kept = includeInactive ? items : items.filter((item) => item.active)
+  if (locationId === null) return kept
   const present = new Set(stockRows.filter((r) => r.location_id === locationId && r.quantity > 0).map((r) => r.item_id))
-  return active.filter((item) => present.has(item.id))
+  return kept.filter((item) => present.has(item.id))
 }
 
 export function groupByCategory(items) {

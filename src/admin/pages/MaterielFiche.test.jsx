@@ -235,6 +235,19 @@ describe('MaterielFiche', () => {
     })
   })
 
+  it('ferme la boîte et signale l’échec du rechargement sans rejouer l’écriture', async () => {
+    const items = [chair, { id: 2, name: 'Table', category: 'Mobilier', replacement_value: null, active: true }]
+    api.listItems.mockReset()
+    api.listItems.mockResolvedValueOnce(items).mockRejectedValueOnce(new Error('Connexion impossible. Vérifiez votre connexion internet puis réessayez.'))
+    await renderFiche()
+    const dialog = await open('Ajouter')
+    await userEvent.type(within(dialog).getByLabelText('Quantité'), '5')
+    await userEvent.click(within(dialog).getByRole('button', { name: "Enregistrer l'ajout" }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect((await screen.findByRole('alert')).textContent).toContain('Connexion impossible')
+    expect(api.addEquipment).toHaveBeenCalledTimes(1)
+  })
+
   it('affiche l’erreur du serveur dans la boîte', async () => {
     api.addEquipment.mockRejectedValue(new Error('Cet emplacement n\'est plus utilisé.'))
     await renderFiche()
