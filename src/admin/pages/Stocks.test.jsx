@@ -50,54 +50,33 @@ const card = async (name) => {
 }
 
 describe('Stocks', () => {
-  it('affiche « — » pour un produit sans historique de ventes', async () => {
+  it('affiche pour chaque produit son nom, le stock restant et le nombre vendu', async () => {
     render(<Stocks />)
-    expect((await card('Eau test')).getByText(/Jours de stock restants : —/)).toBeTruthy()
+    const soda = await card('Soda test')
+    expect(soda.getByText('Soda test')).toBeTruthy()
+    expect(soda.getByText('Stock restant : 14 canettes')).toBeTruthy()
+    expect(soda.getByText('Vendus (30 jours) : 80')).toBeTruthy()
   })
 
-  it('n’alerte pas avec 7 jours de stock', async () => {
+  it('affiche 0 vendu pour un produit sans vente', async () => {
     render(<Stocks />)
-    const beer = await card('Bière test')
-    expect(beer.getByText(/Jours de stock restants : 7/)).toBeTruthy()
-    expect(beer.queryByText('À racheter')).toBeNull()
+    expect((await card('Eau test')).getByText('Vendus (30 jours) : 0')).toBeTruthy()
   })
 
-  it('alerte sous 7 jours de stock', async () => {
+  it('n’affiche rien d’autre : ni seuil, ni alerte, ni jours restants, ni meilleures ventes, ni dernière saisie', async () => {
+    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', -2), product(2, 'Jus test', 6)], perDay: { 1: 3, 2: 4 } }))
     render(<Stocks />)
-    expect((await card('Soda test')).getByText('À racheter')).toBeTruthy()
+    await card('Bière test')
+    const page = document.body.textContent
+    for (const text of ['seuil', 'À racheter', 'Stock à vérifier', 'Jours de stock', 'Meilleures ventes', 'Dernière saisie', 'sur 7 jours']) {
+      expect(page).not.toContain(text)
+    }
   })
 
-  it('alerte quand le stock atteint le seuil', async () => {
-    render(<Stocks />)
-    expect((await card('Jus test')).getByText('À racheter')).toBeTruthy()
-  })
-
-  it('signale un stock négatif', async () => {
+  it('garde le stock négatif lisible', async () => {
     api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', -2)], perDay: {} }))
     render(<Stocks />)
-    expect((await card('Bière test')).getByText('Stock à vérifier')).toBeTruthy()
-  })
-
-  it('indique la dernière saisie et les jours manquants', async () => {
-    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', 21)], perDay: { 1: 1 }, entered: ['2026-12-27', '2026-12-30'] }))
-    render(<Stocks />)
-    expect(await screen.findByText('Dernière saisie le 30 décembre 2026 · 2 jours sans saisie')).toBeTruthy()
-  })
-
-  it('indique qu’aucune journée n’est saisie', async () => {
-    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', 21)], perDay: {}, entered: [] }))
-    render(<Stocks />)
-    expect(await screen.findByText("Aucune journée saisie pour l'instant.")).toBeTruthy()
-  })
-
-  it('liste les meilleures ventes du plus vendu au moins vendu', async () => {
-    render(<Stocks />)
-    await screen.findByRole('list', { name: 'Produits' })
-    const best = screen.getByRole('list', { name: 'Meilleures ventes' })
-    expect(within(best).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Soda test80',
-      'Bière test60',
-    ])
+    expect((await card('Bière test')).getByText('Stock restant : -2 bouteille')).toBeTruthy()
   })
 
   describe('réception', () => {

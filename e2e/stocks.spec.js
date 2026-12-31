@@ -21,7 +21,7 @@ test('saisir la journée d’hier, voir le stock baisser, corriger et voir le st
   await card().getByRole('button', { name: 'Réception' }).click()
   await page.getByRole('dialog').getByLabel('Quantité', { exact: true }).fill('24')
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer la réception' }).click()
-  await expect(card()).toContainText('Stock : 24')
+  await expect(card()).toContainText('Stock restant : 24')
 
   // Journée d'hier : 5 vendues
   await goTo(page, 'Comptes du jour')
@@ -34,7 +34,7 @@ test('saisir la journée d’hier, voir le stock baisser, corriger et voir le st
   await expect(page.getByText('Journée déjà saisie : vous la modifiez.')).toBeVisible()
 
   await goTo(page, 'Stocks')
-  await expect(card()).toContainText('Stock : 19')
+  await expect(card()).toContainText('Stock restant : 19')
 
   // Correction à 7
   await goTo(page, 'Comptes du jour')
@@ -45,7 +45,7 @@ test('saisir la journée d’hier, voir le stock baisser, corriger et voir le st
   await expect(page.getByText(/Journée du .* enregistrée\./)).toBeVisible()
 
   await goTo(page, 'Stocks')
-  await expect(card()).toContainText('Stock : 17')
+  await expect(card()).toContainText('Stock restant : 17')
 })
 
 test('une journée future est refusée et un compte client ne voit ni n’écrit rien', async () => {

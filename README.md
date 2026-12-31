@@ -105,9 +105,8 @@ chargé que sur ces pages.
 - **Produits** : les boissons vendues (nom, catégorie, unité, prix de vente, seuil d'alerte). Un produit se désactive, il ne se supprime pas.
 - **Comptes du jour** : l'administrateur saisit à la main, pour n'importe quelle date passée, les quantités vendues de chaque boisson.
   Enregistrer deux fois la même journée ne change rien ; modifier une journée n'écrit que l'écart ; le prix de vente est figé dans la
-  journée. Si les ventes dépassent le stock, la saisie est acceptée et le produit est signalé « Stock à vérifier ».
-- **Stocks** : stock actuel, ventes des 7 et 30 derniers jours, jours de stock restants, pastille « À racheter », meilleures ventes, jours
-  sans saisie. Actions : **Réception**, **Perte ou casse**, **Inventaire** (l'écart avec le stock calculé s'affiche avant de valider).
+  journée. Si les ventes dépassent le stock, la saisie est acceptée et le stock restant peut devenir négatif, ce qui indique une erreur de saisie à corriger.
+- **Stocks** : pour chaque boisson, son nom, le stock restant et le nombre vendu sur 30 jours (rien d'autre). Actions : **Réception**, **Perte ou casse**, **Inventaire** (l'écart avec le stock calculé s'affiche avant de valider).
 - **Matériel** : inventaire des objets du lieu par type, **réparti par étage** (rez-de-chaussée, 1er et 2e étage ; d'autres emplacements
   s'ajoutent dans « Gérer les emplacements »). Actions : ajouter, déplacer, casse ou perte, inventaire. Le matériel ne peut pas devenir
   négatif : retirer ou déplacer plus que ce qu'il y a à l'endroit indiqué est refusé.

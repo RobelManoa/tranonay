@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { formatDateFr } from '../../lib/format.js'
 import ActionButton from '../components/ActionButton.jsx'
 import Notice from '../components/Notice.jsx'
 import { getStockApi } from '../stock/api.js'
-import { addDays, todayInAntananarivo } from '../stock/dates.js'
+import { todayInAntananarivo } from '../stock/dates.js'
 import { parseQuantity, pluralize } from '../stock/quantity.js'
-import { bestSellers, countDaysSince, daysOfStockLeft, missingDays, needsRestock, salesTotals } from '../stock/stock-stats.js'
+import { salesTotals } from '../stock/stock-stats.js'
 
 const linkButton = 'touch-target rounded-xl px-3 text-sm font-semibold text-[#9A3412] underline underline-offset-2 hover:bg-[#FDF6EC]'
 
@@ -108,30 +107,13 @@ export function Component() {
     )
   }
 
-  const { products, salesItems, enteredDays } = overview
-  const { sold7, sold30 } = salesTotals({ salesItems, today })
-  const entered30 = countDaysSince(enteredDays, today)
-  const names = new Map(products.map((p) => [p.id, p.name]))
-  const missing = missingDays({ enteredDays, today })
-  const lastEntry = [...enteredDays].sort().at(-1)
-  const from30 = addDays(today, -29)
-  const best = bestSellers(salesItems.filter((item) => item.day >= from30 && item.day <= today))
-  const rows = products
-    .filter((p) => p.active)
-    .map((product) => {
-      const daysLeft = daysOfStockLeft({ stock: product.stock, soldLast30: sold30[product.id] ?? 0, enteredDays30: entered30 })
-      return { product, daysLeft, restock: needsRestock({ stock: product.stock, threshold: product.low_stock_threshold, daysLeft }) }
-    })
+  const { products, salesItems } = overview
+  const { sold30 } = salesTotals({ salesItems, today })
+  const rows = products.filter((p) => p.active)
 
   return (
     <section className="space-y-6">
       <h1 className="font-display text-3xl font-semibold text-[#2B211B]">Stocks</h1>
-
-      <p className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-700 ring-1 ring-black/5">
-        {lastEntry
-          ? `Dernière saisie le ${formatDateFr(lastEntry)}${missing.length > 0 ? ` · ${missing.length} ${missing.length > 1 ? 'jours' : 'jour'} sans saisie` : ''}`
-          : "Aucune journée saisie pour l'instant."}
-      </p>
 
       <Notice kind="error">{error}</Notice>
 
@@ -139,22 +121,13 @@ export function Component() {
         <p className="text-slate-700">Aucun produit actif. Ajoutez vos boissons dans l'écran Produits.</p>
       ) : (
         <ul aria-label="Produits" className="space-y-3">
-          {rows.map(({ product, daysLeft, restock }) => (
+          {rows.map((product) => (
             <li key={product.id} className="card-surface space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-[#2B211B]">{product.name}</p>
-                <div className="flex gap-2">
-                  {restock && <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-900">À racheter</span>}
-                  {product.stock < 0 && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Stock à vérifier</span>}
-                </div>
-              </div>
+              <p className="font-semibold text-[#2B211B]">{product.name}</p>
               <p className="text-sm text-slate-700">
-                Stock : {product.stock} {pluralize(product.unit, product.stock)} · seuil {product.low_stock_threshold}
+                Stock restant : {product.stock} {pluralize(product.unit, product.stock)}
               </p>
-              <p className="text-sm text-slate-700">
-                Ventes : {sold7[product.id] ?? 0} sur 7 jours · {sold30[product.id] ?? 0} sur 30 jours
-              </p>
-              <p className="text-sm text-slate-700">Jours de stock restants : {daysLeft === null ? '—' : daysLeft}</p>
+              <p className="text-sm text-slate-700">Vendus (30 jours) : {sold30[product.id] ?? 0}</p>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(ACTIONS).map(([key, config]) => (
                   <button key={key} type="button" className={linkButton} onClick={() => setDialog({ product, action: key })}>
@@ -165,20 +138,6 @@ export function Component() {
             </li>
           ))}
         </ul>
-      )}
-
-      {best.length > 0 && (
-        <div className="card-surface">
-          <h2 className="font-display text-xl font-semibold text-[#2B211B]">Meilleures ventes (30 jours)</h2>
-          <ul aria-label="Meilleures ventes" className="mt-3 space-y-1 text-sm text-slate-700">
-            {best.map(({ productId, quantity }) => (
-              <li key={productId} className="flex justify-between gap-4">
-                <span>{names.get(productId) ?? 'Produit supprimé'}</span>
-                <span className="font-semibold">{quantity}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
 
       {dialog && (
