@@ -26,6 +26,7 @@ ${urls}
 
 const buildRobots = () => `User-agent: *
 Allow: /
+Disallow: /admin
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `
@@ -73,6 +74,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js', 'netlify/**/*.test.js'],
   },
 })
