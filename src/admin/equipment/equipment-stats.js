@@ -42,3 +42,10 @@ export function groupByCategory(items) {
     .sort(([a], [b]) => collator.compare(a, b))
     .map(([category, list]) => ({ category, items: [...list].sort((a, b) => collator.compare(a.name, b.name)) }))
 }
+
+const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+
+/** Recherche par nom, sans tenir compte de la casse ni des accents. */
+export function matchesSearch(name, query) {
+  return plain(name).includes(plain(query))
+}

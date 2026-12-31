@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuantity, pluralize } from './quantity.js'
+import { parseOptionalQuantity, parseQuantity, pluralize } from './quantity.js'
 
 describe('parseQuantity', () => {
   it('accepte un entier, avec ou sans zéros ou espaces autour', () => {
@@ -32,5 +32,17 @@ describe('pluralize', () => {
   it('ne double pas un s ou un x final', () => {
     expect(pluralize('pots', 5)).toBe('pots')
     expect(pluralize('noix', 5)).toBe('noix')
+  })
+})
+
+describe('parseOptionalQuantity', () => {
+  it('compte une saisie vide pour 0', () => {
+    expect(parseOptionalQuantity('')).toEqual({ value: 0 })
+    expect(parseOptionalQuantity('  ')).toEqual({ value: 0 })
+    expect(parseOptionalQuantity(undefined)).toEqual({ value: 0 })
+  })
+  it('lit un entier et refuse le reste', () => {
+    expect(parseOptionalQuantity('12')).toEqual({ value: 12 })
+    expect(parseOptionalQuantity('1,5')).toEqual({ error: 'Saisissez un nombre entier.' })
   })
 })

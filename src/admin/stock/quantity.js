@@ -12,3 +12,8 @@ export function parseQuantity(raw, { min = 0 } = {}) {
 export function pluralize(unit, count) {
   return count > 1 && !/[sx]$/i.test(unit) ? `${unit}s` : unit
 }
+
+/** Comme parseQuantity, mais une saisie vide compte pour 0 (champ facultatif). */
+export function parseOptionalQuantity(raw) {
+  return String(raw ?? '').trim() === '' ? { value: 0 } : parseQuantity(raw)
+}

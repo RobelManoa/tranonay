@@ -5,12 +5,9 @@ import Notice from '../components/Notice.jsx'
 import QuantityStepper from '../components/QuantityStepper.jsx'
 import { getStockApi } from '../stock/api.js'
 import { isFutureDay, todayInAntananarivo } from '../stock/dates.js'
-import { parseQuantity } from '../stock/quantity.js'
+import { parseOptionalQuantity } from '../stock/quantity.js'
 
 const EMPTY_DAY = { exists: false, quantities: {}, prices: {} }
-
-/** Une quantité vide compte pour 0 ; sinon la saisie doit être un entier. */
-const readQuantity = (raw) => (String(raw ?? '').trim() === '' ? { value: 0 } : parseQuantity(raw))
 
 export function Component() {
   const api = useMemo(() => getStockApi(), [])
@@ -76,7 +73,7 @@ export function Component() {
   )
 
   const lines = shown.map((product) => {
-    const parsed = readQuantity(values[product.id])
+    const parsed = parseOptionalQuantity(values[product.id])
     const savedQty = saved.quantities[product.id] ?? 0
     const quantity = parsed.error ? null : parsed.value
     const price = quantity === savedQty && saved.prices[product.id] !== undefined ? saved.prices[product.id] : product.sell_price
@@ -94,7 +91,7 @@ export function Component() {
     const errors = {}
     const quantities = {}
     for (const { product } of lines) {
-      const parsed = readQuantity(values[product.id])
+      const parsed = parseOptionalQuantity(values[product.id])
       if (parsed.error) errors[product.id] = parsed.error
       else quantities[product.id] = parsed.value
     }

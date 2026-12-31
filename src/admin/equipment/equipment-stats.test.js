@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterByLocation, groupByCategory, itemTotals, summarize } from './equipment-stats.js'
+import { filterByLocation, groupByCategory, itemTotals, matchesSearch, summarize } from './equipment-stats.js'
 
 const stockRows = [
   { item_id: 1, location_id: 10, quantity: 80 },
@@ -60,5 +60,18 @@ describe('groupByCategory', () => {
     ])
     expect(groups.map((g) => g.category)).toEqual(['Électrique', 'Mobilier'])
     expect(groups[1].items.map((i) => i.name)).toEqual(['Chaise', 'Table'])
+  })
+})
+
+describe('matchesSearch', () => {
+  it('ignore la casse et les accents', () => {
+    expect(matchesSearch('Chaise blanche', 'CHAÏSE')).toBe(true)
+    expect(matchesSearch('Rallonge électrique', 'electrique')).toBe(true)
+  })
+  it('accepte une recherche vide', () => {
+    expect(matchesSearch('Table', '  ')).toBe(true)
+  })
+  it('refuse un nom qui ne contient pas la recherche', () => {
+    expect(matchesSearch('Table', 'chaise')).toBe(false)
   })
 })
