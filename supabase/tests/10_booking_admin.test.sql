@@ -1,7 +1,7 @@
 -- Réservations : fonctions d'administration (valider, refuser, annuler, rembourser, déplacer, note).
 begin;
 
-select plan(39);
+select plan(42);
 
 set local session_replication_role = replica;
 delete from public.booking_events;
@@ -104,6 +104,19 @@ select lives_ok(format($$select public.reschedule_booking(%L, %L, %L, jsonb_buil
   (select id from made where name = 'b3'), (select today + 40 from d), (select today + 40 from d)), 'déplacement d''une réservation confirmée');
 select is((select start_date from bookings where id = (select id from made where name = 'b3')), (select today + 40 from d), 'nouvelle date de début');
 select is((select amount_received from bookings where id = (select id from made where name = 'b3')), 60000, 'l''acompte reçu n''est pas modifié');
+
+
+-- Rafraîchissement (expiration des retenues) à l'ouverture de l'écran d'administration
+reset role;
+update bookings set hold_expires_at = now() - interval '1 minute' where id = (select id from made where name = 'b4');
+update bookings set status = 'awaiting_transfer' where id = (select id from made where name = 'b4');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'role', 'authenticated')::text, true);
+select throws_ok($$select public.refresh_bookings()$$, 'P0001', 'Accès refusé.', 'un client ne rafraîchit pas les réservations');
+select set_config('request.jwt.claims', json_build_object('sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'role', 'authenticated')::text, true);
+select lives_ok($$select public.refresh_bookings()$$, 'l''administrateur rafraîchit les réservations');
+select is((select status from bookings where id = (select id from made where name = 'b4')), 'expired', 'la retenue écoulée est marquée expirée');
+reset role;
 
 select * from finish();
 rollback;
