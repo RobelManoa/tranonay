@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { parseQuantity } from './quantity.js'
+
+describe('parseQuantity', () => {
+  it('accepte un entier, avec ou sans zéros ou espaces autour', () => {
+    expect(parseQuantity('7')).toEqual({ value: 7 })
+    expect(parseQuantity(' 007 ')).toEqual({ value: 7 })
+    expect(parseQuantity('0')).toEqual({ value: 0 })
+  })
+  it('refuse une saisie vide', () => {
+    expect(parseQuantity('')).toEqual({ error: 'Saisissez une quantité.' })
+    expect(parseQuantity('   ')).toEqual({ error: 'Saisissez une quantité.' })
+  })
+  it.each(['2,5', '2.5', '-3', 'abc', '1e3', '12 3'])('refuse « %s »', (raw) => {
+    expect(parseQuantity(raw)).toEqual({ error: 'Saisissez un nombre entier.' })
+  })
+  it('refuse une valeur sous le minimum demandé', () => {
+    expect(parseQuantity('0', { min: 1 })).toEqual({ error: 'La quantité doit être au moins 1.' })
+    expect(parseQuantity('1', { min: 1 })).toEqual({ value: 1 })
+  })
+  it('refuse un nombre trop grand', () => {
+    expect(parseQuantity('99999999999')).toEqual({ error: 'Saisissez un nombre entier.' })
+  })
+})
