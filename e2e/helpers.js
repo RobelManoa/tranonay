@@ -123,3 +123,38 @@ export async function latestEmailCode(email) {
   }
   throw new Error(`Aucun e-mail avec un code reçu pour ${email} (serveur d'e-mails local).`)
 }
+
+/** Connexion de l'administrateur de test par l'interface, jusqu'à l'affichage de la navigation. */
+export async function loginAsAdmin(page) {
+  const { admin } = testAccounts()
+  await page.goto('/admin/connexion')
+  await page.getByLabel('Adresse e-mail').fill(admin.email)
+  await page.getByLabel('Mot de passe', { exact: true }).fill(admin.password)
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Accueil' }).waitFor()
+}
+
+/** Jour d'Antananarivo (UTC+3) décalé de `offset` jours, au format AAAA-MM-JJ. */
+export function dayInAntananarivo(offset = 0) {
+  const date = new Date(Date.now() + 3 * 3600 * 1000)
+  date.setUTCDate(date.getUTCDate() + offset)
+  return date.toISOString().slice(0, 10)
+}
+
+/** Appel d'une fonction SQL (rpc) avec le jeton d'un compte ; renvoie le statut et le corps. */
+export async function rpc({ apiUrl, anonKey }, token, name, args) {
+  const response = await fetch(`${apiUrl}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  })
+  return { status: response.status, body: await response.json().catch(() => null) }
+}
+
+/** Lecture d'une table avec le jeton d'un compte ; renvoie le statut et le corps. */
+export async function select({ apiUrl, anonKey }, token, table) {
+  const response = await fetch(`${apiUrl}/rest/v1/${table}?select=*`, {
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+  })
+  return { status: response.status, body: await response.json().catch(() => null) }
+}

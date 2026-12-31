@@ -19,6 +19,7 @@ export function Component() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [lineErrors, setLineErrors] = useState({})
+  const [loadingDay, setLoadingDay] = useState(true)
 
   const loadProducts = useCallback(async () => {
     const overview = await api.loadStockOverview(todayInAntananarivo())
@@ -55,12 +56,19 @@ export function Component() {
         setSaved(data)
         setValues(Object.fromEntries(Object.entries(data.quantities).map(([id, quantity]) => [id, String(quantity)])))
         setLineErrors({})
+        setLoadingDay(false)
       })
-      .catch((e) => current && setError(e.message))
+      .catch((e) => {
+        if (!current) return
+        setError(e.message)
+        setLoadingDay(false)
+      })
     return () => {
       current = false
     }
   }, [api, day, future])
+  // Tant que la journée choisie n'est pas chargée, la saisie est bloquée : elle serait écrasée par les quantités chargées.
+  const dayLoading = loadingDay && Boolean(day) && !future
 
   const handleError = (message) => {
     setError(message)
@@ -111,6 +119,7 @@ export function Component() {
         <label className="field-label" htmlFor="jour">Date</label>
         <input id="jour" type="date" className="input-field" value={day} max={today} onChange={(event) => {
             setDay(event.target.value)
+            setLoadingDay(true)
             setError('')
             setSuccess('')
           }} />
@@ -139,7 +148,7 @@ export function Component() {
                 <QuantityStepper
                   label={`${product.name}, quantité vendue`}
                   value={values[product.id] ?? ''}
-                  disabled={readOnly}
+                  disabled={readOnly || dayLoading}
                   onChange={(value) => setValues((current) => ({ ...current, [product.id]: value }))}
                 />
                 <p className="w-24 text-right text-sm font-semibold text-[#2B211B]">{formatAr(subtotal)}</p>
@@ -154,7 +163,7 @@ export function Component() {
       <Notice kind="error">{future ? 'Cette date est dans le futur.' : error}</Notice>
       <Notice kind="success">{success}</Notice>
 
-      <ActionButton onAction={save} onError={handleError} pendingLabel="Enregistrement…" disabled={products === null || !day || future}>
+      <ActionButton onAction={save} onError={handleError} pendingLabel="Enregistrement…" disabled={products === null || !day || future || dayLoading}>
         Enregistrer la journée
       </ActionButton>
     </section>

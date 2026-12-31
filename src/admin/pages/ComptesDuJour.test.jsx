@@ -97,6 +97,18 @@ describe('ComptesDuJour', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Cette date est dans le futur.')
   })
 
+  it('bloque la saisie tant que la journée choisie n’est pas chargée', async () => {
+    await renderPage()
+    let finish
+    api.getSalesDay.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-30' } })
+    expect(qty('Bière test').disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Enregistrer la journée' }).disabled).toBe(true)
+    finish({ exists: true, note: '', quantities: { 1: 9 }, prices: { 1: 5000 } })
+    await waitFor(() => expect(qty('Bière test').disabled).toBe(false))
+    expect(qty('Bière test').value).toBe('9')
+  })
+
   it('recharge les quantités quand on change de date', async () => {
     await renderPage()
     api.getSalesDay.mockResolvedValue({ exists: true, note: '', quantities: { 1: 9 }, prices: { 1: 5000 } })

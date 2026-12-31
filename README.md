@@ -95,10 +95,27 @@ par git : elle sera utilisée par les fonctions Netlify de la phase 2 (réservat
 
 ## Tableau de bord (/admin)
 
-Réservé aux administrateurs. Pour l'instant : connexion, refus des comptes non administrateurs (« Ce compte n'est pas autorisé. ») et
-une page d'accueil provisoire ; les réservations arriveront dans les prochaines phases. Il n'y a plus d'édition de contenu ni de bouton
-« Publier ». La page `/admin` n'est pas indexée (`noindex`, absente du sitemap, `Disallow: /admin` dans `robots.txt`) et son code n'est
+Réservé aux administrateurs. Pour l'instant : connexion, refus des comptes non administrateurs (« Ce compte n'est pas autorisé. »), une
+page d'accueil provisoire et la gestion des **boissons et du matériel** (voir plus bas) ; les réservations arriveront dans les prochaines
+phases. Il n'y a plus d'édition de contenu ni de bouton « Publier ». La page `/admin` n'est pas indexée (`noindex`, absente du sitemap, `Disallow: /admin` dans `robots.txt`) et son code n'est
 chargé que sur ces pages.
+
+### Stocks et matériel
+
+- **Produits** : les boissons vendues (nom, catégorie, unité, prix de vente, seuil d'alerte). Un produit se désactive, il ne se supprime pas.
+- **Comptes du jour** : l'administrateur saisit à la main, pour n'importe quelle date passée, les quantités vendues de chaque boisson.
+  Enregistrer deux fois la même journée ne change rien ; modifier une journée n'écrit que l'écart ; le prix de vente est figé dans la
+  journée. Si les ventes dépassent le stock, la saisie est acceptée et le produit est signalé « Stock à vérifier ».
+- **Stocks** : stock actuel, ventes des 7 et 30 derniers jours, jours de stock restants, pastille « À racheter », meilleures ventes, jours
+  sans saisie. Actions : **Réception**, **Perte ou casse**, **Inventaire** (l'écart avec le stock calculé s'affiche avant de valider).
+- **Matériel** : inventaire des objets du lieu par type, **réparti par étage** (rez-de-chaussée, 1er et 2e étage ; d'autres emplacements
+  s'ajoutent dans « Gérer les emplacements »). Actions : ajouter, déplacer, casse ou perte, inventaire. Le matériel ne peut pas devenir
+  négatif : retirer ou déplacer plus que ce qu'il y a à l'endroit indiqué est refusé.
+
+Les quantités ne sont **jamais stockées** : elles se déduisent d'un journal de mouvements **en ajout seul** (impossible à modifier ou
+supprimer, même par SQL ordinaire), écrit uniquement par des fonctions réservées à l'administrateur. Les jours suivent le fuseau
+d'Antananarivo (UTC+3). Les migrations `20261231000001_stock_products.sql` et `20261231000002_equipment.sql` ne suppriment rien : elles
+s'appliquent avec `npx supabase db push`, après celles de la phase 1. Aucune variable d'environnement nouvelle.
 
 **Créer un administrateur** : dans Supabase → *Authentication → Users → Add user → Create new user* (e-mail et mot de passe, cocher
 « Auto Confirm User »), copier l'identifiant (UUID), puis dans *SQL Editor* :
