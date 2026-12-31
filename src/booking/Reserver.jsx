@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import ActionButton from '../admin/components/ActionButton.jsx'
 import Notice from '../admin/components/Notice.jsx'
@@ -78,7 +78,7 @@ function Wizard() {
   const [error, setError] = useState('')
   const [conflictDays, setConflictDays] = useState([])
   const [booking, setBooking] = useState(null)
-  const [key] = useState(newKey)
+  const keyRef = useRef({ signature: '', key: '' })
 
   useEffect(() => {
     let current = true
@@ -154,10 +154,14 @@ function Wizard() {
   const refreshAvailability = () => api.getAvailability(today, addDays(today, 365)).then((usage) => setData((prev) => ({ ...prev, usage })))
 
   async function submit() {
-    const request = {
+    const content = {
       formula, provider: input.provider, start: range.start, end: range.end, slots: input.slots, guests: input.guests, rooms: input.rooms,
-      couplePacks: input.couplePacks, eventType: eventType || undefined, message: message || undefined, idempotencyKey: key,
+      couplePacks: input.couplePacks, eventType: eventType || undefined, message: message || undefined,
     }
+    // Même demande (réponse perdue puis nouvel essai) : même clé, donc pas de second ticket. Demande modifiée : nouvelle clé.
+    const signature = JSON.stringify(content)
+    if (keyRef.current.signature !== signature) keyRef.current = { signature, key: newKey() }
+    const request = { ...content, idempotencyKey: keyRef.current.key }
     try {
       setBooking(await api.createBooking(request))
       setStep('ticket')

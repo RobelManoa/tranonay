@@ -45,6 +45,15 @@ describe('MesReservations', () => {
     expect(within(ticket).getByText(/Temps restant : 2 h 00 min 00 s/)).toBeTruthy()
   })
 
+  it('ne propose plus le paiement quand le délai est écoulé, même si le statut reçu est encore « en attente »', async () => {
+    api.listMyBookings.mockResolvedValue([booking({ hold_expires_at: '2026-12-31T09:00:00Z' })])
+    renderList()
+    const ticket = await screen.findByRole('article', { name: 'Ticket CLT-004' })
+    expect(within(ticket).queryByLabelText('Code MVola')).toBeNull()
+    expect(within(ticket).queryByRole('button', { name: /J'ai envoyé l'acompte/ })).toBeNull()
+    expect(within(ticket).getByText(/Le délai est écoulé/)).toBeTruthy()
+  })
+
   it('déclare le transfert une seule fois puis recharge', async () => {
     api.declareTransfer.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 50)))
     renderList()
@@ -91,6 +100,14 @@ describe('Recu', () => {
     expect(text).toContain('NIF : 123')
     expect(text).toContain('Acompte reçu : 60 000 Ar')
     expect(text).toContain('Reste à payer sur place : 140 000 Ar')
+  })
+
+  it('garde le titre du reçu hors des éléments masqués à l’impression et date la validation à Antananarivo', async () => {
+    api.listMyBookings.mockResolvedValue([booking({ status: 'confirmed', amount_received: 60000, confirmed_at: '2026-12-31T22:30:00Z' })])
+    renderReceipt()
+    const receipt = await screen.findByRole('article', { name: "Reçu d'acompte" })
+    expect(receipt.querySelector('header')).toBeNull()
+    expect(receipt.textContent).toContain('Validé le 1 janvier 2027')
   })
 
   it('refuse un reçu tant que la réservation n’est pas confirmée', async () => {

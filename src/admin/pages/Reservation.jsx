@@ -23,6 +23,8 @@ function Actions({ booking, api, reload }) {
   const [lowConfirmed, setLowConfirmed] = useState(false)
   const [refuseMessage, setRefuseMessage] = useState('')
   const [fee, setFee] = useState('0')
+  // Demande du client hors délai → sans remboursement ; dans les délais → moins les frais ; annulation par Tranonay → intégral.
+  const [refundMode, setRefundMode] = useState(booking.cancel_requested_at ? (booking.refund_eligible === false ? 'none' : 'fee') : 'full')
   const [cancelMessage, setCancelMessage] = useState('')
   const [start, setStart] = useState(booking.start_date)
   const [end, setEnd] = useState(booking.end_date)
@@ -50,9 +52,12 @@ function Actions({ booking, api, reload }) {
   }
 
   async function cancel() {
+    const received = booking.amount_received ?? 0
+    if (refundMode === 'none') return api.cancel(booking.id, received, cancelMessage)
+    if (refundMode === 'full') return api.cancel(booking.id, 0, cancelMessage)
     const parsed = parseQuantity(fee || '0', { min: 0 })
     if (parsed.error) throw new Error('Indiquez des frais valides.')
-    await api.cancel(booking.id, parsed.value, cancelMessage)
+    return api.cancel(booking.id, parsed.value, cancelMessage)
   }
 
   return (
@@ -92,11 +97,21 @@ function Actions({ booking, api, reload }) {
       {open && (
         <Block title="Annuler la réservation">
           {booking.amount_received > 0 && (
-            <div>
-              <label className="field-label" htmlFor="frais">Frais de transfert retenus (Ar)</label>
-              <input id="frais" className="input-field" inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} />
-              <p className="mt-1 text-sm text-slate-700">Acompte reçu : {formatAr(booking.amount_received)}. Remboursement = acompte − frais. Laissez 0 si l'annulation vient de Tranonay.</p>
-            </div>
+            <fieldset className="space-y-2">
+              <legend className="field-label">Remboursement de l'acompte reçu ({formatAr(booking.amount_received)})</legend>
+              {[['full', 'Remboursement intégral'], ['fee', 'Moins les frais de transfert'], ['none', 'Sans remboursement']].map(([value, text]) => (
+                <label key={value} className="flex items-center gap-2 text-sm font-semibold text-[#2B211B]">
+                  <input type="radio" name="remboursement" checked={refundMode === value} onChange={() => setRefundMode(value)} />
+                  {text}
+                </label>
+              ))}
+              {refundMode === 'fee' && (
+                <div>
+                  <label className="field-label" htmlFor="frais">Frais de transfert retenus (Ar)</label>
+                  <input id="frais" className="input-field" inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} />
+                </div>
+              )}
+            </fieldset>
           )}
           <div>
             <label className="field-label" htmlFor="motif-annulation">Message (facultatif)</label>

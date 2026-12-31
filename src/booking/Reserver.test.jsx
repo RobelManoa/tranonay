@@ -108,6 +108,24 @@ describe('Reserver', () => {
     expect(within(ticket).getByRole('button', { name: /J'ai envoyé l'acompte/ })).toBeTruthy()
   })
 
+  it('garde la même clé pour la même demande et en change quand la demande change (perte de réponse)', async () => {
+    api.createBooking.mockRejectedValueOnce(new Error('Connexion impossible.')).mockRejectedValueOnce(new Error('Connexion impossible.')).mockResolvedValue(BOOKING)
+    await toRecap()
+    await userEvent.click(screen.getByLabelText(/j'accepte la politique/i))
+    await click('Valider ma réservation')
+    await screen.findByRole('alert')
+    await click('Valider ma réservation')
+    await screen.findByRole('alert')
+    const [first, second] = api.createBooking.mock.calls.map(([request]) => request.idempotencyKey)
+    expect(second).toBe(first)
+    await click('Retour')
+    await userEvent.type(screen.getByLabelText('Message (facultatif)'), 'Autre demande')
+    await click('Voir le récapitulatif')
+    await click('Valider ma réservation')
+    await screen.findByRole('article', { name: 'Ticket CLT-004' })
+    expect(api.createBooking.mock.calls[2][0].idempotencyKey).not.toBe(first)
+  })
+
   it('« Date déjà prise » ramène au calendrier sans perdre les options', async () => {
     api.createBooking.mockRejectedValue(Object.assign(new Error('Date déjà prise.'), { days: ['2026-12-31'] }))
     await openPage()

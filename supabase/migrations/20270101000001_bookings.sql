@@ -112,6 +112,9 @@ create policy blocked_dates_admin_all on public.blocked_dates for all to authent
 revoke all on public.booking_settings, public.bookings, public.booking_events, public.blocked_dates from anon;
 revoke all on public.bookings, public.booking_events from authenticated;
 grant select on public.bookings, public.booking_events to authenticated;
+-- La RLS ne couvre pas TRUNCATE : on retire les droits par défaut puis on n'accorde que le nécessaire.
+revoke all on public.blocked_dates from authenticated;
+grant select, insert, update, delete on public.blocked_dates to authenticated;
 revoke all on public.booking_settings from authenticated;
 grant select, update on public.booking_settings to authenticated;
 revoke all on sequence public.booking_ticket_seq from anon, authenticated;
@@ -120,12 +123,15 @@ revoke all on sequence public.booking_ticket_seq from anon, authenticated;
 -- (volontaire : la table n'est lisible que par l'administrateur), filtrée sur l'utilisateur connecté.
 create view public.my_bookings as
 select id, ticket_number, formula, provider, start_date, end_date, slots, guests, rooms, couple_packs, meals, event_type,
-       contact_name, contact_phone, message, quote, total, deposit_percent, deposit_amount, status, hold_expires_at,
+       contact_name, contact_phone, message, quote, total, deposit_percent, deposit_amount,
+       -- Une retenue écoulée apparaît « expirée » tout de suite, sans attendre le passage de expire_holds().
+       case when status = 'awaiting_transfer' and hold_expires_at <= now() then 'expired' else status end as status, hold_expires_at,
        declared_at, confirmed_at, amount_received, status_message, cancel_requested_at, refund_eligible, refund_fee,
        refund_amount, refunded_at, created_at
 from public.bookings
 where user_id = auth.uid();
-revoke all on public.my_bookings from anon;
+-- Lecture seule : sans ce revoke, Supabase accorde par défaut INSERT/UPDATE/DELETE sur la vue (qui contournerait la RLS de la table).
+revoke all on public.my_bookings from public, anon, authenticated;
 grant select on public.my_bookings to authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -376,7 +382,11 @@ begin
 
   select * into existing from public.bookings where user_id = p_user_id and idempotency_key = p_idempotency_key;
   if found then
-    return to_jsonb(existing);
+    if existing.formula <> v_formula or existing.start_date <> v_start or existing.end_date <> v_end
+       or existing.slots <> v_slots or existing.rooms <> v_rooms or existing.total <> v_total then
+      raise exception 'Cette demande ne correspond plus au ticket déjà créé : modifiez-la puis réessayez.';
+    end if;
+    return to_jsonb(existing) - 'user_id' - 'idempotency_key' - 'internal_note' - 'mobile_money_ref' - 'updated_at';
   end if;
 
   perform public.expire_holds();
@@ -438,7 +448,7 @@ begin
           now() + make_interval(mins => s.hold_minutes))
   returning * into new_row;
   perform public.booking_log(new_row.id, 'client', null, 'awaiting_transfer', 'Ticket créé');
-  return to_jsonb(new_row);
+  return to_jsonb(new_row) - 'user_id' - 'idempotency_key' - 'internal_note' - 'mobile_money_ref' - 'updated_at';
 end;
 $$;
 

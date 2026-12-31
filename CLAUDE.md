@@ -81,6 +81,8 @@ OAuth ; décider du tarif de la réception avec service interne.
 
 ## Mineurs différés connus
 
+Revue de la phase 2/3 (non corrigés) : recherche admin sans chiffre = liste inchangée ; limite d'invités de la réception contrôlée seulement dans l'interface ; « 2 heures » écrit en dur dans le texte client ; montant reçu saisi avec espaces refusé ; `refresh()` non appelé sur Calendrier/détail ; erreur de rechargement affichée comme échec d'action ; demande d'annulation non classable sans annuler ; rewrites Netlify à vérifier pour `/mes-reservations/…/recu` et `/admin/reservations/<id>` ; `db:test` exige une base réinitialisée (`db:reset` avant, surtout après `e2e`).
+
 Pas de bouton « Réessayer » sur les échecs de chargement ; dialogues sans piège de focus ; règle « emplacement non vide
 non désactivable » seulement dans l'interface ; pas de bouton de déconnexion côté client ; `@dnd-kit` inutilisé ; Node 22 sur
 Netlify vs Node 24 en local ; lectures sans pagination (limite Supabase 1000 lignes).

@@ -120,15 +120,34 @@ describe('Reservation (détail)', () => {
     await waitFor(() => expect(api.refuse).toHaveBeenCalledWith('b1', 'Introuvable'))
   })
 
-  it('annule avec des frais retenus sur l’acompte reçu', async () => {
-    api.get.mockResolvedValue({ booking: booking({ status: 'confirmed', amount_received: 60000 }), events: [] })
+  it('annule avec des frais retenus sur l’acompte reçu quand le remboursement est prévu', async () => {
+    api.get.mockResolvedValue({ booking: booking({ status: 'confirmed', amount_received: 60000, cancel_requested_at: '2026-12-31T09:00:00Z', refund_eligible: true }), events: [] })
     renderDetail()
     await screen.findByRole('heading', { name: 'CLT-004' })
-    const fee = screen.getByLabelText(/Frais de transfert retenus/)
+    expect(screen.getByLabelText('Moins les frais de transfert').checked).toBe(true)
+    const fee = screen.getByLabelText('Frais de transfert retenus (Ar)')
     await userEvent.clear(fee)
     await userEvent.type(fee, '5000')
     await userEvent.click(screen.getByRole('button', { name: 'Annuler la réservation' }))
     await waitFor(() => expect(api.cancel).toHaveBeenCalledWith('b1', 5000, ''))
+  })
+
+  it('préselectionne « sans remboursement » quand la demande du client est hors délai, et retient tout l’acompte', async () => {
+    api.get.mockResolvedValue({ booking: booking({ status: 'confirmed', amount_received: 60000, cancel_requested_at: '2026-12-31T09:00:00Z', refund_eligible: false }), events: [] })
+    renderDetail()
+    await screen.findByRole('heading', { name: 'CLT-004' })
+    expect(screen.getByLabelText('Sans remboursement').checked).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la réservation' }))
+    await waitFor(() => expect(api.cancel).toHaveBeenCalledWith('b1', 60000, ''))
+  })
+
+  it('rembourse intégralement quand l’annulation vient de Tranonay', async () => {
+    api.get.mockResolvedValue({ booking: booking({ status: 'confirmed', amount_received: 60000 }), events: [] })
+    renderDetail()
+    await screen.findByRole('heading', { name: 'CLT-004' })
+    expect(screen.getByLabelText('Remboursement intégral').checked).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la réservation' }))
+    await waitFor(() => expect(api.cancel).toHaveBeenCalledWith('b1', 0, ''))
   })
 
   it('propose de marquer le remboursement effectué après une annulation', async () => {

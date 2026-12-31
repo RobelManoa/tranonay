@@ -65,7 +65,9 @@ export default function TicketCard({ booking, info, api, onChange }) {
   const [error, setError] = useState('')
   const [preview, setPreview] = useState(null)
   const label = ticketLabel(booking.ticket_number, info.ticket_prefix)
-  const status = booking.status
+  const now = useNow()
+  // Une retenue écoulée vaut « expirée » même si le serveur n'a pas encore mis le statut à jour.
+  const status = booking.status === 'awaiting_transfer' && new Date(booking.hold_expires_at).getTime() <= now ? 'expired' : booking.status
   const rooms = Object.keys(booking.rooms ?? {})
 
   async function openCancellation() {

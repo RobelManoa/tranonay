@@ -14,10 +14,10 @@ function Receipt({ booking, info }) {
   return (
     <article className="card-surface space-y-4" aria-label="Reçu d'acompte">
       <style>{'@media print { header, footer, nav, .no-print { display: none !important; } }'}</style>
-      <header className="space-y-1">
+      <div className="space-y-1">
         <h2 className="font-display text-2xl font-semibold text-[#2B211B]">Reçu d'acompte {ticketLabel(booking.ticket_number, info.ticket_prefix)}</h2>
-        <p className="text-sm text-slate-700">Validé le {formatDateFr((booking.confirmed_at ?? '').slice(0, 10))}</p>
-      </header>
+        <p className="text-sm text-slate-700">Validé le {formatDateFr(new Date(Date.parse(booking.confirmed_at) + 3 * 3600 * 1000).toISOString().slice(0, 10))}</p>
+      </div>
       <p className="text-sm text-slate-700">
         <strong>{info.receipt_company_name || business.name}</strong>
         {info.receipt_address ? <><br />{info.receipt_address}</> : null}

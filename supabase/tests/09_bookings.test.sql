@@ -1,7 +1,7 @@
 -- Réservations : tables, disponibilités, création de ticket, déclaration, annulation, accès.
 begin;
 
-select plan(62);
+select plan(72);
 
 set local session_replication_role = replica;
 delete from public.booking_events;
@@ -199,6 +199,40 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'role', 'authenticated')::text, true);
 select is((public.request_cancellation((select id from made where name = 'priv1')) ->> 'refund_eligible')::boolean, false, 'à moins de 2 jours : pas de remboursement');
 reset role;
+
+-- Revue finale : la vue my_bookings est en lecture seule pour un client
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'role', 'authenticated')::text, true);
+select throws_ok($$update my_bookings set total = 1$$, '42501', null, 'un client ne modifie pas ses réservations par la vue');
+select throws_ok($$delete from my_bookings$$, '42501', null, 'un client ne supprime pas ses réservations par la vue');
+select throws_ok($$insert into my_bookings (id) values (gen_random_uuid())$$, '42501', null, 'un client n''insère pas dans la vue');
+select throws_ok($$truncate public.blocked_dates$$, '42501', null, 'un client ne vide pas les dates bloquées');
+reset role;
+
+-- Revue finale : un ticket dont la retenue est écoulée apparaît expiré au client, même sans passage de expire_holds
+select lives_ok($$insert into made select 'eff', (public.create_booking('30000000-0000-0000-0000-000000000003', 'k-eff',
+  jsonb_build_object('formula', 'privatisation', 'start_date', (select today + 20 from d), 'end_date', (select today + 20 from d),
+  'slots', jsonb_build_array('jour'), 'total', 200000, 'quote', '{}'::jsonb), '{}'::jsonb) ->> 'id')::uuid$$, 'ticket de test pour la retenue écoulée');
+update bookings set hold_expires_at = now() - interval '1 minute' where id = (select id from made where name = 'eff');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', '30000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+select is((select status from my_bookings where id = (select id from made where name = 'eff')), 'expired', 'retenue écoulée : le client voit un ticket expiré');
+reset role;
+
+-- Revue finale : create_booking ne renvoie aucun champ interne, et un rejeu avec une autre demande est refusé
+select is((select public.create_booking('40000000-0000-0000-0000-000000000004', 'k-rejeu',
+  jsonb_build_object('formula', 'privatisation', 'start_date', (select today + 30 from d), 'end_date', (select today + 30 from d),
+  'slots', jsonb_build_array('jour'), 'total', 200000, 'quote', '{}'::jsonb), '{}'::jsonb) ?| array['user_id', 'idempotency_key', 'internal_note', 'mobile_money_ref', 'updated_at']),
+  false, 'la création ne renvoie aucun champ interne');
+select is((select public.create_booking('40000000-0000-0000-0000-000000000004', 'k-rejeu',
+  jsonb_build_object('formula', 'privatisation', 'start_date', (select today + 30 from d), 'end_date', (select today + 30 from d),
+  'slots', jsonb_build_array('jour'), 'total', 200000, 'quote', '{}'::jsonb), '{}'::jsonb) ?| array['user_id', 'idempotency_key', 'internal_note', 'mobile_money_ref', 'updated_at']),
+  false, 'le rejeu identique ne renvoie aucun champ interne non plus');
+select is((select count(*)::int from bookings where user_id = '40000000-0000-0000-0000-000000000004' and idempotency_key = 'k-rejeu'), 1, 'le rejeu identique ne crée pas de second ticket');
+select throws_ok($$select public.create_booking('40000000-0000-0000-0000-000000000004', 'k-rejeu',
+  jsonb_build_object('formula', 'privatisation', 'start_date', (select today + 35 from d), 'end_date', (select today + 35 from d),
+  'slots', jsonb_build_array('jour'), 'total', 200000, 'quote', '{}'::jsonb), '{}'::jsonb)$$, 'P0001',
+  'Cette demande ne correspond plus au ticket déjà créé : modifiez-la puis réessayez.', 'un rejeu avec d''autres dates est refusé');
 
 -- Journal en ajout seul
 select throws_ok($$update booking_events set note = 'x'$$, 'P0001', 'Le journal est en ajout seul.', 'le journal refuse les modifications');
