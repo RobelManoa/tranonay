@@ -29,6 +29,12 @@ export const routes = [
     children: [
       { index: true, lazy: () => import('./admin/pages/Accueil.jsx'), entry: 'src/admin/pages/Accueil.jsx' },
       { path: 'connexion', lazy: () => import('./admin/Login.jsx'), entry: 'src/admin/Login.jsx' },
+      { path: 'comptes-du-jour', lazy: () => import('./admin/pages/ComptesDuJour.jsx'), entry: 'src/admin/pages/ComptesDuJour.jsx' },
+      { path: 'stocks', lazy: () => import('./admin/pages/Stocks.jsx'), entry: 'src/admin/pages/Stocks.jsx' },
+      { path: 'produits', lazy: () => import('./admin/pages/Produits.jsx'), entry: 'src/admin/pages/Produits.jsx' },
+      { path: 'materiel', lazy: () => import('./admin/pages/Materiel.jsx'), entry: 'src/admin/pages/Materiel.jsx' },
+      { path: 'materiel/emplacements', lazy: () => import('./admin/pages/Emplacements.jsx'), entry: 'src/admin/pages/Emplacements.jsx' },
+      { path: 'materiel/:itemId', lazy: () => import('./admin/pages/MaterielFiche.jsx'), entry: 'src/admin/pages/MaterielFiche.jsx' },
     ],
   },
 ]

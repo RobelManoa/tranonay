@@ -12,6 +12,10 @@ const icon = (children) => (
 
 const SECTIONS = [
   { to: '/admin', label: 'Accueil', end: true, icon: icon(<path d="M4 11 12 4l8 7v9H4v-9Z" />) },
+  { to: '/admin/comptes-du-jour', label: 'Comptes du jour', icon: icon(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" /></>) },
+  { to: '/admin/stocks', label: 'Stocks', icon: icon(<><path d="M3 8 12 3l9 5-9 5-9-5Z" /><path d="m3 8 0 8 9 5 9-5V8" /></>) },
+  { to: '/admin/produits', label: 'Produits', icon: icon(<><path d="M8 3h8l-1 6a3 3 0 0 1-6 0L8 3Z" /><path d="M12 12v8M8 21h8" /></>) },
+  { to: '/admin/materiel', label: 'Matériel', icon: icon(<><rect x="4" y="9" width="16" height="11" rx="1" /><path d="M8 9V5h8v4" /></>) },
 ]
 
 function LoadingShell() {
