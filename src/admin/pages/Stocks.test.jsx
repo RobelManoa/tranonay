@@ -2,7 +2,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addDays } from '../stock/dates.js'
 
 const api = {
   loadStockOverview: vi.fn(),
@@ -18,12 +17,7 @@ const TODAY = '2026-12-31'
 const product = (id, name, stock, extra = {}) => ({
   id, name, unit: 'bouteille', category: 'Bières', sell_price: 5000, low_stock_threshold: 6, active: true, stock, ...extra,
 })
-const lastDays = (n) => Array.from({ length: n }, (_, i) => addDays(TODAY, -(i + 1)))
-
-function overview({ products, perDay = {}, entered = lastDays(20) }) {
-  const salesItems = entered.flatMap((day) => Object.entries(perDay).map(([productId, quantity]) => ({ day, productId: Number(productId), quantity })))
-  return { products, salesItems, enteredDays: entered }
-}
+const overview = ({ products, sold = {} }) => ({ products: products.map((item) => ({ ...item, sold30: sold[item.id] ?? 0 })) })
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -34,7 +28,7 @@ beforeEach(() => {
   api.loadStockOverview.mockResolvedValue(
     overview({
       products: [product(1, 'Bière test', 21), product(2, 'Soda test', 14, { unit: 'canette' }), product(3, 'Eau test', 100), product(4, 'Jus test', 6)],
-      perDay: { 1: 3, 2: 4 },
+      sold: { 1: 60, 2: 80 },
     }),
   )
 })
@@ -64,7 +58,7 @@ describe('Stocks', () => {
   })
 
   it('n’affiche rien d’autre : ni seuil, ni alerte, ni jours restants, ni meilleures ventes, ni dernière saisie', async () => {
-    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', -2), product(2, 'Jus test', 6)], perDay: { 1: 3, 2: 4 } }))
+    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', -2), product(2, 'Jus test', 6)], sold: { 1: 60, 2: 80 } }))
     render(<Stocks />)
     await card('Bière test')
     const page = document.body.textContent
@@ -74,7 +68,7 @@ describe('Stocks', () => {
   })
 
   it('garde le stock négatif lisible', async () => {
-    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', -2)], perDay: {} }))
+    api.loadStockOverview.mockResolvedValue(overview({ products: [product(1, 'Bière test', -2)] }))
     render(<Stocks />)
     expect((await card('Bière test')).getByText('Stock restant : -2 bouteille')).toBeTruthy()
   })
@@ -125,7 +119,7 @@ describe('Stocks', () => {
   })
 
   it('ferme la boîte et signale l’échec du rechargement sans rejouer l’écriture', async () => {
-    const first = overview({ products: [product(1, 'Bière test', 21)], perDay: {} })
+    const first = overview({ products: [product(1, 'Bière test', 21)] })
     api.loadStockOverview.mockReset()
     api.loadStockOverview.mockResolvedValueOnce(first).mockRejectedValueOnce(new Error('Connexion impossible. Vérifiez votre connexion internet puis réessayez.'))
     render(<Stocks />)

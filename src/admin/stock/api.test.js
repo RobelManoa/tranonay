@@ -68,19 +68,17 @@ describe('createStockApi', () => {
     expect(edition.ops[1]).toEqual(['eq', 'id', 4])
   })
 
-  it('loadStockOverview assemble produits, stocks, ventes et jours saisis', async () => {
+  it('loadStockOverview assemble les produits avec le stock et les ventes calculés par la base', async () => {
     const supabase = fakeSupabase({
-      tables: {
-        products: { data: [{ id: 1, name: 'Bière', active: true }], error: null },
-        product_stock: { data: [{ product_id: 1, quantity: 12 }], error: null },
-        sales_day_items: { data: [{ day: '2026-12-30', product_id: 1, quantity: 4 }], error: null },
-        sales_days: { data: [{ day: '2026-12-30' }], error: null },
-      },
+      tables: { products: { data: [{ id: 1, name: 'Bière', active: true }, { id: 2, name: 'Eau', active: true }], error: null } },
+      rpc: { stock_overview: { data: [{ product_id: 1, stock: 12, sold30: 4 }], error: null } },
     })
     const overview = await createStockApi(supabase).loadStockOverview('2026-12-31')
-    expect(overview.products).toEqual([{ id: 1, name: 'Bière', active: true, stock: 12 }])
-    expect(overview.salesItems).toEqual([{ day: '2026-12-30', productId: 1, quantity: 4 }])
-    expect(overview.enteredDays).toEqual(['2026-12-30'])
+    expect(overview).toEqual({
+      products: [{ id: 1, name: 'Bière', active: true, stock: 12, sold30: 4 }, { id: 2, name: 'Eau', active: true, stock: 0, sold30: 0 }],
+    })
+    expect(rpcCall(supabase, 'stock_overview').args).toEqual({ p_today: '2026-12-31' })
+    expect(supabase.calls.map((c) => c.table ?? c.rpc).sort()).toEqual(['products', 'stock_overview'])
   })
 
   it('lit tous les produits, par pages', async () => {

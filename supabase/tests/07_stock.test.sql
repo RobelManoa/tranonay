@@ -1,7 +1,7 @@
 -- Boissons : produits, journal de mouvements, comptes du jour.
 begin;
 
-select plan(80);
+select plan(89);
 
 -- Une base qui contient déjà des données (essais, e2e) ne doit pas fausser les comptages : on repart de zéro dans cette transaction.
 set local session_replication_role = replica;
@@ -154,6 +154,18 @@ select throws_ok($$delete from sales_day_items$$, '42501', null, 'l''administrat
 select throws_ok($$update stock_movements set note = 'x'$$, '42501', null, 'l''administrateur ne modifie pas le journal');
 select throws_ok($$insert into stock_movements (product_id, kind, quantity, day) values (1, 'sale', 1, current_date)$$, '42501', null, 'l''administrateur n''écrit pas directement dans le journal');
 select throws_ok($$delete from products where name = 'Bière test'$$, '23503', null, 'un produit avec historique ne se supprime pas');
+-- Vue d'ensemble des stocks : stock et ventes des 30 jours qui finissent à p_today
+insert into products (name, sell_price) values ('Fenêtre test', 1000), ('Sans vente test', 1000);
+select lives_ok($$select public.save_sales_day(public.today_mg() - 30, jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'Fenêtre test'), 'quantity', 7)))$$, 'vente à J-30');
+select lives_ok($$select public.save_sales_day(public.today_mg() - 29, jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'Fenêtre test'), 'quantity', 2)))$$, 'vente à J-29');
+select lives_ok($$select public.save_sales_day(public.today_mg(), jsonb_build_array(jsonb_build_object('product_id', (select id from products where name = 'Fenêtre test'), 'quantity', 1)))$$, 'vente du jour');
+select is((select sold30 from public.stock_overview(public.today_mg()) o join products p on p.id = o.product_id where p.name = 'Fenêtre test'), 3, 'J-29 et le jour comptés, J-30 non');
+select is((select sold30 from public.stock_overview(public.today_mg() - 1) o join products p on p.id = o.product_id where p.name = 'Fenêtre test'), 9, 'ce qui suit p_today n''est pas compté');
+select is((select stock from public.stock_overview(public.today_mg()) o join products p on p.id = o.product_id where p.name = 'Fenêtre test'), -10, 'stock déduit du journal');
+select is((select array[stock, sold30] from public.stock_overview(public.today_mg()) o join products p on p.id = o.product_id where p.name = 'Sans vente test'), array[0, 0], 'produit sans mouvement : 0 et 0');
+select set_config('request.jwt.claims', json_build_object('sub', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'role', 'authenticated')::text, true);
+select throws_ok($$select * from public.stock_overview(current_date)$$, 'P0001', 'Accès refusé.', 'un client ne lit pas les stocks');
+select is(has_function_privilege('anon', 'public.stock_overview(date)', 'execute'), false, 'aucune exécution sans connexion');
 reset role;
 
 select throws_ok($$update stock_movements set note = 'x'$$, 'P0001', 'Le journal est en ajout seul.', 'update refusé même au propriétaire');

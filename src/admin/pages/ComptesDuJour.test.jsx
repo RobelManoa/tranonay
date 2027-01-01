@@ -21,7 +21,7 @@ const emptyDay = { exists: false, note: '', quantities: {}, prices: {} }
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-31T21:30:00Z')) // déjà le 1er janvier à Antananarivo
-  api.loadStockOverview.mockResolvedValue({ products: [beer, soda, old], salesItems: [], enteredDays: [] })
+  api.loadStockOverview.mockResolvedValue({ products: [beer, soda, old] })
   api.getSalesDay.mockResolvedValue(emptyDay)
   api.saveSalesDay.mockResolvedValue(undefined)
 })
