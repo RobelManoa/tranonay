@@ -1,10 +1,12 @@
 import Layout from './components/Layout.jsx'
+import RouteError from './components/RouteError.jsx'
 
 // Chaque page exporte `Component` ; elles sont pré-rendues en HTML au build.
 export const routes = [
   {
     path: '/',
     Component: Layout,
+    ErrorBoundary: RouteError,
     children: [
       { index: true, lazy: () => import('./pages/Home.jsx'), entry: 'src/pages/Home.jsx' },
       { path: 'salle-reception-evenements', lazy: () => import('./pages/Salle.jsx'), entry: 'src/pages/Salle.jsx' },
@@ -30,6 +32,7 @@ export const routes = [
   // Administration : chargée à la demande, jamais liée aux pages publiques (le client Supabase reste dans ces chunks).
   {
     path: 'admin',
+    ErrorBoundary: RouteError,
     lazy: () => import('./admin/AdminLayout.jsx'),
     entry: 'src/admin/AdminLayout.jsx',
     children: [
