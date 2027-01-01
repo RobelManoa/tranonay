@@ -62,7 +62,8 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
   par le propriétaire (titulaire du compte : HAINGO TIANA). Pistes futures (non retenues) : FiveOne Pay, Efaina, API MVola.
 - Réception « interne » = sur devis WhatsApp (tarif non fixé). Vitrine inchangée tant que les boutons « Réserver »/« Devis » ne
   sont pas reliés à `/reserver` (phase 3 = ouverture publique).
-- Nom de domaine `tranonay.com` acheté chez GoDaddy (`SITE_URL` dans `src/data/site.js`, ancienne adresse
+- Nom de domaine `tranonay.com` acheté chez GoDaddy, **actif en HTTPS** le 1er janvier 2027 (DNS GoDaddy : `A @` → 75.2.60.5, `CNAME www` →
+  `tranonayy.netlify.app` ; Supabase en ligne : Site URL `https://tranonay.com`) (`SITE_URL` dans `src/data/site.js`, ancienne adresse
   `tranonayy.netlify.app`, dépôt GitHub `RobelManoa/tranonay`). Supabase en ligne n'autorise pas l'édition des modèles d'e-mail
   sans SMTP personnalisé : pas d'inscription client par code tant que le SMTP (Resend/Brevo) n'est pas branché, puis coller
   `supabase/templates/*.html`. Reçu lisible dans « Mes réservations ».
