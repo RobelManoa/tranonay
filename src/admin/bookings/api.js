@@ -21,6 +21,9 @@ export const TABS = [
   { id: 'other', label: 'Autres' },
 ]
 
+const PAGE_SIZE = 50
+const LIST_COLUMNS = 'id, ticket_number, status, declared_at, contact_name, formula, start_date, end_date, total, deposit_amount'
+
 export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(...args) } = {}) {
   const rpc = async (name, args) => unwrap(await supabase.rpc(name, args))
 
@@ -34,8 +37,8 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
     },
 
     /** Réservations d'un onglet, ou résultat d'une recherche par ticket (`CLT-004` ou `4`). */
-    async list({ tab = 'verify', search = '' } = {}) {
-      let query = supabase.from('bookings').select('*')
+    async list({ tab = 'verify', search = '', page = 0 } = {}) {
+      let query = supabase.from('bookings').select(LIST_COLUMNS)
       const ticket = Number(/(\d+)\s*$/.exec(String(search))?.[1])
       if (String(search).trim() !== '' && Number.isInteger(ticket)) {
         query = query.eq('ticket_number', ticket)
@@ -44,7 +47,10 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
       else if (tab === 'cancellations') query = query.not('cancel_requested_at', 'is', null).eq('status', 'confirmed')
       else if (tab === 'confirmed') query = query.eq('status', 'confirmed')
       else query = query.in('status', ['expired', 'refused', 'cancelled'])
-      return unwrap(await query.order('created_at', { ascending: false })) ?? []
+      const first = page * PAGE_SIZE
+      // Une ligne de plus que la page : elle dit seulement s'il y a une suite.
+      const rows = unwrap(await query.order('created_at', { ascending: false }).order('id').range(first, first + PAGE_SIZE)) ?? []
+      return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE }
     },
 
     async get(id) {

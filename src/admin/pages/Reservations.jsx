@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
 import { STATUS_LABELS, FORMULA_LABELS } from '../../booking/labels.js'
 import { formatAr, ticketLabel } from '../../lib/booking.js'
 import { formatDateFr } from '../../lib/format.js'
@@ -13,32 +13,51 @@ export function Component() {
   const [tab, setTab] = useState('verify')
   const [search, setSearch] = useState('')
   const [submitted, setSubmitted] = useState('')
-  const [rows, setRows] = useState(null)
-  const [pending, setPending] = useState(0)
+  const [result, setResult] = useState(null) // { rows, hasMore, page }
+  const [loadingMore, setLoadingMore] = useState(false)
+  const pending = useOutletContext()?.pending ?? 0 // compté par AdminLayout
+  const generation = useRef(0) // change à chaque nouvelle liste : une page en retard est ignorée
+  const rows = result?.rows ?? null
   const [loadedAt, setLoadedAt] = useState(0)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let current = true
+    generation.current += 1
     api
       .refresh()
       .catch(() => {})
       .then(() => api.list({ tab, search: submitted }))
-      .then((list) => {
+      .then((first) => {
         if (!current) return
-        setRows(list)
+        setResult({ ...first, page: 0 })
+        setLoadingMore(false)
         setLoadedAt(Date.now())
         setError('')
       })
       .catch((e) => current && setError(e.message))
-    api
-      .pendingCount()
-      .then((count) => current && setPending(count))
-      .catch(() => {})
     return () => {
       current = false
     }
   }, [api, tab, submitted])
+
+  async function loadMore() {
+    const asked = generation.current
+    const page = result.page + 1
+    setLoadingMore(true)
+    setError('')
+    try {
+      const next = await api.list({ tab, search: submitted, page })
+      if (generation.current !== asked) return
+      setResult((previous) => {
+        const shown = new Set(previous.rows.map((row) => row.id))
+        return { rows: [...previous.rows, ...next.rows.filter((row) => !shown.has(row.id))], hasMore: next.hasMore, page }
+      })
+    } catch (e) {
+      if (generation.current === asked) setError(e.message)
+    }
+    setLoadingMore(false)
+  }
 
   return (
     <section className="space-y-6">
@@ -48,7 +67,7 @@ export function Component() {
         className="flex gap-2"
         onSubmit={(event) => {
           event.preventDefault()
-          setRows(null)
+          setResult(null)
           setSubmitted(search.trim())
         }}
       >
@@ -66,7 +85,7 @@ export function Component() {
             aria-selected={!submitted && tab === item.id}
             className={`touch-target rounded-full px-4 text-sm font-semibold ring-1 ${!submitted && tab === item.id ? 'bg-[#C2410C] text-white ring-[#C2410C]' : 'bg-white text-[#2B211B] ring-black/10'}`}
             onClick={() => {
-              setRows(null)
+              setResult(null)
               setSearch('')
               setSubmitted('')
               setTab(item.id)
@@ -105,6 +124,11 @@ export function Component() {
             )
           })}
         </ul>
+      )}
+      {result?.hasMore && (
+        <button type="button" className="btn-outline touch-target w-full" disabled={loadingMore} onClick={loadMore}>
+          {loadingMore ? 'Chargement…' : 'Voir plus'}
+        </button>
       )}
     </section>
   )
