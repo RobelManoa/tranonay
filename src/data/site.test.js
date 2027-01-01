@@ -17,6 +17,6 @@ describe('site.js lit directement content.seed.json', () => {
 
 describe('SITE_URL', () => {
   it('utilise l’adresse de production', () => {
-    expect(SITE_URL).toBe('https://tranonayy.netlify.app')
+    expect(SITE_URL).toBe('https://tranonay.com')
   })
 })

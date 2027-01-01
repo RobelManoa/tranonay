@@ -62,8 +62,10 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
   par le propriétaire (titulaire du compte : HAINGO TIANA). Pistes futures (non retenues) : FiveOne Pay, Efaina, API MVola.
 - Réception « interne » = sur devis WhatsApp (tarif non fixé). Vitrine inchangée tant que les boutons « Réserver »/« Devis » ne
   sont pas reliés à `/reserver` (phase 3 = ouverture publique).
-- Pas de nom de domaine encore (`https://tranonayy.netlify.app/`, dépôt GitHub `RobelManoa/tranonay`) : pas d'e-mails clients
-  (codes OTP, reçu par e-mail) tant qu'il manque ; Google OK. Reçu lisible dans « Mes réservations ».
+- Nom de domaine `tranonay.com` acheté chez GoDaddy (`SITE_URL` dans `src/data/site.js`, ancienne adresse
+  `tranonayy.netlify.app`, dépôt GitHub `RobelManoa/tranonay`). Supabase en ligne n'autorise pas l'édition des modèles d'e-mail
+  sans SMTP personnalisé : pas d'inscription client par code tant que le SMTP (Resend/Brevo) n'est pas branché, puis coller
+  `supabase/templates/*.html`. Reçu lisible dans « Mes réservations ».
 - Stocks : quantités jamais stockées, déduites de journaux en ajout seul, écrits par des fonctions SQL `security definer`.
 
 ## État d'avancement (mettre à jour à chaque jalon)
