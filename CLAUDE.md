@@ -79,8 +79,12 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
 
 Branche de travail courante : `feat/devsecops` (partie de `feat/stocks-materiel` ; DevSecOps et préparation à la production,
 plan `docs/superpowers/plans/2027-01-01-devsecops-production.md`, **à tester par le propriétaire**, non poussée).
-Rien n'est fusionné dans `main`. Aucune migration appliquée sur la base en ligne : le propriétaire fera `npx supabase db push`
-quand il le décidera.
+Rien n'est fusionné dans `main`.
+Base en ligne : **nouveau projet vierge** `ypmwsmwmaxkodxkxpndb` (région eu-central-1), lié par `supabase link`. Les 15 migrations
+(dont `20270103000001_hardening.sql`) y sont appliquées (1er janvier 2027). Reste à faire par le propriétaire : réglages Auth,
+compte administrateur, variables Netlify (voir `docs/securite.md`). Réseau du propriétaire : port 5432 bloqué, `db push --linked`
+passe quand même ; `supabase link` réécrit `supabase/.temp/*-version` avec des images non disponibles hors ligne : supprimer
+ces fichiers (sauf `project-ref`, `linked-project.json`, `pooler-url`) avant `npm run db:start`.
 
 ## Reste à faire côté propriétaire (bloquants avant l'ouverture publique)
 
