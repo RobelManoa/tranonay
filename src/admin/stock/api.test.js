@@ -82,4 +82,10 @@ describe('createStockApi', () => {
     expect(overview.salesItems).toEqual([{ day: '2026-12-30', productId: 1, quantity: 4 }])
     expect(overview.enteredDays).toEqual(['2026-12-30'])
   })
+
+  it('lit tous les produits, par pages', async () => {
+    const supabase = fakeSupabase()
+    await createStockApi(supabase).listProducts()
+    expect(supabase.calls[0].ops).toContainEqual(['range', 0, 499])
+  })
 })

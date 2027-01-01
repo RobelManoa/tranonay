@@ -1,4 +1,5 @@
 import { getSupabase } from '../../lib/supabase.js'
+import { fetchAll } from '../../lib/fetch-all.js'
 import { dbErrorMessage, unwrap } from '../db-error.js'
 
 const NETWORK = 'Connexion impossible. Vérifiez votre connexion internet puis réessayez.'
@@ -95,14 +96,24 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
 
     /** Réservations qui bloquent des dates et chevauchent la période. */
     async listBlocking(from, to) {
-      return (
-        unwrap(
-          await supabase.from('bookings').select('id, ticket_number, formula, start_date, end_date, status, slots, rooms, contact_name').in('status', ['awaiting_transfer', 'transfer_declared', 'confirmed']).lte('start_date', to).gte('end_date', from),
-        ) ?? []
+      return unwrap(
+        await fetchAll((first, last) =>
+          supabase
+            .from('bookings')
+            .select('id, ticket_number, formula, start_date, end_date, status, slots, rooms, contact_name')
+            .in('status', ['awaiting_transfer', 'transfer_declared', 'confirmed'])
+            .lte('start_date', to)
+            .gte('end_date', from)
+            .order('start_date')
+            .order('id')
+            .range(first, last),
+        ),
       )
     },
     async listBlocked(from, to) {
-      return unwrap(await supabase.from('blocked_dates').select('*').gte('day', from).lte('day', to).order('day')) ?? []
+      return unwrap(
+        await fetchAll((first, last) => supabase.from('blocked_dates').select('*').gte('day', from).lte('day', to).order('day').order('id').range(first, last)),
+      )
     },
     async addBlocked({ day, scope, roomId, reason }) {
       unwrap(await supabase.from('blocked_dates').insert({ day, scope, room_id: scope === 'room' ? roomId : null, reason: textOrNull(reason) }))

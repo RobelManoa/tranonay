@@ -1,4 +1,5 @@
 import { getSupabase } from '../../lib/supabase.js'
+import { fetchAll } from '../../lib/fetch-all.js'
 import { unwrap } from '../db-error.js'
 import { addDays } from './dates.js'
 
@@ -9,7 +10,7 @@ export function createStockApi(supabase) {
 
   return {
     async listProducts() {
-      return unwrap(await supabase.from('products').select('*').order('position').order('name'))
+      return unwrap(await fetchAll((from, to) => supabase.from('products').select('*').order('position').order('name').order('id').range(from, to)))
     },
 
     async saveProduct({ id, name, category, unit, sellPrice, lowStockThreshold }) {

@@ -85,4 +85,12 @@ describe('createBookingsAdminApi', () => {
     await api.addBlocked({ day: '2099-03-01', scope: 'room', roomId: 'twin', reason: 'Travaux' })
     expect(opsOf(supabase, 'blocked_dates')[0][1]).toEqual({ day: '2099-03-01', scope: 'room', room_id: 'twin', reason: 'Travaux' })
   })
+
+  it('lit le calendrier et les blocages en entier, par pages', async () => {
+    const supabase = fakeSupabase()
+    const api = createBookingsAdminApi(supabase)
+    await api.listBlocking('2099-01-01', '2099-01-31')
+    await api.listBlocked('2099-01-01', '2099-01-31')
+    for (const call of supabase.calls) expect(call.ops).toContainEqual(['range', 0, 499])
+  })
 })
