@@ -30,3 +30,7 @@ supabase/.branches
 # Test de bout en bout (Playwright)
 playwright-report/
 test-results/
+
+# Restes d’un build interrompu, rapport de couverture
+.vite-react-ssg-temp/
+coverage/

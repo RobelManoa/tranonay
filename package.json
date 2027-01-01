@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite-react-ssg build",
+    "build": "node --import ./scripts/register-router-shim.mjs node_modules/vite-react-ssg/bin/vite-react-ssg.js build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
@@ -26,7 +26,8 @@
     "framer-motion": "^12.34.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^6.30.6",
+    "react-router": "^7.18.8",
+    "react-router-dom": "^7.18.8",
     "vite-react-ssg": "^0.9.2"
   },
   "devDependencies": {
