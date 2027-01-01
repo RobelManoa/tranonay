@@ -6,8 +6,8 @@ import { buildSite } from './build-site.js'
 import { buildVars } from '../lib/interpolate.js'
 import { resolveText } from './text-slots.js'
 
-// À changer le jour où le nom de domaine est acheté (une seule ligne).
-export const SITE_URL = 'https://tranonayy.netlify.app'
+// Adresse de production (nom de domaine tranonay.com, acheté chez GoDaddy) : une seule ligne à changer.
+export const SITE_URL = 'https://tranonay.com'
 
 const site = buildSite(snapshot)
 

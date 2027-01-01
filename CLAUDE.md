@@ -62,8 +62,11 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
   par le propriétaire (titulaire du compte : HAINGO TIANA). Pistes futures (non retenues) : FiveOne Pay, Efaina, API MVola.
 - Réception « interne » = sur devis WhatsApp (tarif non fixé). Vitrine inchangée tant que les boutons « Réserver »/« Devis » ne
   sont pas reliés à `/reserver` (phase 3 = ouverture publique).
-- Pas de nom de domaine encore (`https://tranonayy.netlify.app/`, dépôt GitHub `RobelManoa/tranonay`) : pas d'e-mails clients
-  (codes OTP, reçu par e-mail) tant qu'il manque ; Google OK. Reçu lisible dans « Mes réservations ».
+- Nom de domaine `tranonay.com` acheté chez GoDaddy, **actif en HTTPS** le 1er janvier 2027 (DNS GoDaddy : `A @` → 75.2.60.5, `CNAME www` →
+  `tranonayy.netlify.app` ; Supabase en ligne : Site URL `https://tranonay.com`) (`SITE_URL` dans `src/data/site.js`, ancienne adresse
+  `tranonayy.netlify.app`, dépôt GitHub `RobelManoa/tranonay`). Supabase en ligne n'autorise pas l'édition des modèles d'e-mail
+  sans SMTP personnalisé : pas d'inscription client par code tant que le SMTP (Resend/Brevo) n'est pas branché, puis coller
+  `supabase/templates/*.html`. Reçu lisible dans « Mes réservations ».
 - Stocks : quantités jamais stockées, déduites de journaux en ajout seul, écrits par des fonctions SQL `security definer`.
 
 ## État d'avancement (mettre à jour à chaque jalon)
@@ -79,8 +82,12 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
 
 Branche de travail courante : `feat/devsecops` (partie de `feat/stocks-materiel` ; DevSecOps et préparation à la production,
 plan `docs/superpowers/plans/2027-01-01-devsecops-production.md`, **à tester par le propriétaire**, non poussée).
-Rien n'est fusionné dans `main`. Aucune migration appliquée sur la base en ligne : le propriétaire fera `npx supabase db push`
-quand il le décidera.
+Rien n'est fusionné dans `main`.
+Base en ligne : **nouveau projet vierge** `ypmwsmwmaxkodxkxpndb` (région eu-central-1), lié par `supabase link`. Les 15 migrations
+(dont `20270103000001_hardening.sql`) y sont appliquées (1er janvier 2027). Reste à faire par le propriétaire : réglages Auth,
+compte administrateur, variables Netlify (voir `docs/securite.md`). Réseau du propriétaire : port 5432 bloqué, `db push --linked`
+passe quand même ; `supabase link` réécrit `supabase/.temp/*-version` avec des images non disponibles hors ligne : supprimer
+ces fichiers (sauf `project-ref`, `linked-project.json`, `pooler-url`) avant `npm run db:start`.
 
 ## Reste à faire côté propriétaire (bloquants avant l'ouverture publique)
 
