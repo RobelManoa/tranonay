@@ -85,4 +85,32 @@ describe('createBookingsAdminApi', () => {
     await api.addBlocked({ day: '2099-03-01', scope: 'room', roomId: 'twin', reason: 'Travaux' })
     expect(opsOf(supabase, 'blocked_dates')[0][1]).toEqual({ day: '2099-03-01', scope: 'room', room_id: 'twin', reason: 'Travaux' })
   })
+
+  it('lit le calendrier et les blocages en entier, par pages', async () => {
+    const supabase = fakeSupabase()
+    const api = createBookingsAdminApi(supabase)
+    await api.listBlocking('2099-01-01', '2099-01-31')
+    await api.listBlocked('2099-01-01', '2099-01-31')
+    for (const call of supabase.calls) expect(call.ops).toContainEqual(['range', 0, 499])
+  })
+
+  it('lit les listes par pages de 50, avec les seules colonnes affichées', async () => {
+    const rows = Array.from({ length: 51 }, (_, i) => ({ id: `b${i}` }))
+    const supabase = fakeSupabase({ tables: { bookings: { data: rows, error: null } } })
+    const api = createBookingsAdminApi(supabase)
+    const first = await api.list({ tab: 'confirmed' })
+    expect(first.rows).toHaveLength(50)
+    expect(first.hasMore).toBe(true)
+    await api.list({ tab: 'confirmed', page: 1 })
+    const [page0, page1] = supabase.calls
+    expect(page0.ops).toContainEqual(['select', 'id, ticket_number, status, declared_at, contact_name, formula, start_date, end_date, total, deposit_amount'])
+    expect(page0.ops).toContainEqual(['range', 0, 50])
+    expect(page1.ops).toContainEqual(['range', 50, 100])
+    expect(page0.ops).toContainEqual(['order', 'id'])
+  })
+
+  it('n’annonce pas de suite quand la page n’est pas pleine', async () => {
+    const supabase = fakeSupabase({ tables: { bookings: { data: [{ id: 'b1' }], error: null } } })
+    expect(await createBookingsAdminApi(supabase).list({})).toEqual({ rows: [{ id: 'b1' }], hasMore: false })
+  })
 })

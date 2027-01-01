@@ -158,3 +158,12 @@ export async function select({ apiUrl, anonKey }, token, table) {
   })
   return { status: response.status, body: await response.json().catch(() => null) }
 }
+
+/** Messages de la console signalant un blocage par la politique de sécurité du contenu, ou une erreur d'hydratation React. */
+export function collectCspViolations(page) {
+  const violations = []
+  page.on('console', (message) => {
+    if (/Content Security Policy|Hydration failed|HydrateFallback|Minified React error/i.test(message.text())) violations.push(message.text())
+  })
+  return violations
+}

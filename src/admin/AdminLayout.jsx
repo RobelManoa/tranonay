@@ -107,7 +107,7 @@ function Shell() {
               </p>
             )}
           </div>
-          <Outlet />
+          <Outlet context={{ pending }} />
         </main>
       </div>
 

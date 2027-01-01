@@ -25,10 +25,27 @@ export function fakeSupabase({ tables = {}, rpc = {} } = {}) {
   return {
     calls,
     from: builder,
-    rpc: async (name, args) => {
-      calls.push({ rpc: name, args })
+    // Comme supabase-js : le résultat d'un rpc s'attend directement ou se complète (`.order()`, `.range()`).
+    rpc: (name, args) => {
+      const entry = { rpc: name, args }
+      calls.push(entry)
       const response = rpc[name] ?? { data: null, error: null }
-      return typeof response === 'function' ? response(args) : response
+      const chain = new Proxy(
+        {},
+        {
+          get(_target, prop) {
+            if (prop === 'then') {
+              return (resolve, reject) => new Promise((done) => done(typeof response === 'function' ? response(args) : response)).then(resolve, reject)
+            }
+            return (...rest) => {
+              entry.ops ??= []
+              entry.ops.push([prop, ...rest])
+              return chain
+            }
+          },
+        },
+      )
+      return chain
     },
   }
 }

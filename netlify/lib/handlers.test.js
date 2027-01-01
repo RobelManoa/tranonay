@@ -104,3 +104,30 @@ describe('rescheduleBookingHandler', () => {
     expect(res.status).toBe(400)
   })
 })
+
+describe('réception : capacité', () => {
+  const reception = (guests) => request({ formula: 'reception', provider: 'externe', slots: undefined, guests })
+
+  it('refuse une réception au-delà de la capacité', async () => {
+    const supabase = fakeSupabase()
+    const res = await createBookingHandler({ token: 'bon', body: reception(51) }, { supabase, content })
+    expect(res).toEqual({ status: 400, body: { error: 'La réception accueille 50 personnes maximum.' } })
+    expect(supabase.rpc).not.toHaveBeenCalled()
+  })
+
+  it('accepte la capacité exacte', async () => {
+    const res = await createBookingHandler({ token: 'bon', body: reception(50) }, { supabase: fakeSupabase(), content })
+    expect(res.status).toBe(200)
+  })
+})
+
+describe('journal des erreurs SQL', () => {
+  it('journalise le code d’une erreur masquée, pas son message', async () => {
+    const logger = { error: vi.fn() }
+    const rpc = vi.fn(async () => ({ data: null, error: { code: '23505', message: 'Key (phone)=(0340000000)' } }))
+    const res = await createBookingHandler({ token: 'bon', body: request() }, { supabase: fakeSupabase({ rpc }), content, logger })
+    expect(res.status).toBe(500)
+    expect(JSON.stringify(logger.error.mock.calls)).toContain('23505')
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('0340000000')
+  })
+})

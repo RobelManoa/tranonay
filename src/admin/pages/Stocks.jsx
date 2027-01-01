@@ -4,7 +4,6 @@ import Notice from '../components/Notice.jsx'
 import { getStockApi } from '../stock/api.js'
 import { todayInAntananarivo } from '../stock/dates.js'
 import { parseQuantity, pluralize } from '../stock/quantity.js'
-import { salesTotals } from '../stock/stock-stats.js'
 
 const linkButton = 'touch-target rounded-xl px-3 text-sm font-semibold text-[#9A3412] underline underline-offset-2 hover:bg-[#FDF6EC]'
 
@@ -107,9 +106,7 @@ export function Component() {
     )
   }
 
-  const { products, salesItems } = overview
-  const { sold30 } = salesTotals({ salesItems, today })
-  const rows = products.filter((p) => p.active)
+  const rows = overview.products.filter((p) => p.active)
 
   return (
     <section className="space-y-6">
@@ -127,7 +124,7 @@ export function Component() {
               <p className="text-sm text-slate-700">
                 Stock restant : {product.stock} {pluralize(product.unit, product.stock)}
               </p>
-              <p className="text-sm text-slate-700">Vendus (30 jours) : {sold30[product.id] ?? 0}</p>
+              <p className="text-sm text-slate-700">Vendus (30 jours) : {product.sold30}</p>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(ACTIONS).map(([key, config]) => (
                   <button key={key} type="button" className={linkButton} onClick={() => setDialog({ product, action: key })}>

@@ -1,4 +1,5 @@
 import { getSupabase } from '../../lib/supabase.js'
+import { fetchAll } from '../../lib/fetch-all.js'
 import { dbErrorMessage, unwrap } from '../db-error.js'
 
 const NETWORK = 'Connexion impossible. Vérifiez votre connexion internet puis réessayez.'
@@ -20,6 +21,9 @@ export const TABS = [
   { id: 'other', label: 'Autres' },
 ]
 
+const PAGE_SIZE = 50
+const LIST_COLUMNS = 'id, ticket_number, status, declared_at, contact_name, formula, start_date, end_date, total, deposit_amount'
+
 export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(...args) } = {}) {
   const rpc = async (name, args) => unwrap(await supabase.rpc(name, args))
 
@@ -33,8 +37,8 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
     },
 
     /** Réservations d'un onglet, ou résultat d'une recherche par ticket (`CLT-004` ou `4`). */
-    async list({ tab = 'verify', search = '' } = {}) {
-      let query = supabase.from('bookings').select('*')
+    async list({ tab = 'verify', search = '', page = 0 } = {}) {
+      let query = supabase.from('bookings').select(LIST_COLUMNS)
       const ticket = Number(/(\d+)\s*$/.exec(String(search))?.[1])
       if (String(search).trim() !== '' && Number.isInteger(ticket)) {
         query = query.eq('ticket_number', ticket)
@@ -43,7 +47,10 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
       else if (tab === 'cancellations') query = query.not('cancel_requested_at', 'is', null).eq('status', 'confirmed')
       else if (tab === 'confirmed') query = query.eq('status', 'confirmed')
       else query = query.in('status', ['expired', 'refused', 'cancelled'])
-      return unwrap(await query.order('created_at', { ascending: false })) ?? []
+      const first = page * PAGE_SIZE
+      // Une ligne de plus que la page : elle dit seulement s'il y a une suite.
+      const rows = unwrap(await query.order('created_at', { ascending: false }).order('id').range(first, first + PAGE_SIZE)) ?? []
+      return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE }
     },
 
     async get(id) {
@@ -95,14 +102,24 @@ export function createBookingsAdminApi(supabase, { fetchFn = (...args) => fetch(
 
     /** Réservations qui bloquent des dates et chevauchent la période. */
     async listBlocking(from, to) {
-      return (
-        unwrap(
-          await supabase.from('bookings').select('id, ticket_number, formula, start_date, end_date, status, slots, rooms, contact_name').in('status', ['awaiting_transfer', 'transfer_declared', 'confirmed']).lte('start_date', to).gte('end_date', from),
-        ) ?? []
+      return unwrap(
+        await fetchAll((first, last) =>
+          supabase
+            .from('bookings')
+            .select('id, ticket_number, formula, start_date, end_date, status, slots, rooms, contact_name')
+            .in('status', ['awaiting_transfer', 'transfer_declared', 'confirmed'])
+            .lte('start_date', to)
+            .gte('end_date', from)
+            .order('start_date')
+            .order('id')
+            .range(first, last),
+        ),
       )
     },
     async listBlocked(from, to) {
-      return unwrap(await supabase.from('blocked_dates').select('*').gte('day', from).lte('day', to).order('day')) ?? []
+      return unwrap(
+        await fetchAll((first, last) => supabase.from('blocked_dates').select('*').gte('day', from).lte('day', to).order('day').order('id').range(first, last)),
+      )
     },
     async addBlocked({ day, scope, roomId, reason }) {
       unwrap(await supabase.from('blocked_dates').insert({ day, scope, room_id: scope === 'room' ? roomId : null, reason: textOrNull(reason) }))

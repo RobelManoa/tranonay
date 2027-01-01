@@ -33,10 +33,18 @@ toutes les réponses, messages d'interface, commits et documents sont en frança
 
 ## Architecture en bref
 
-React 19, Vite 7 + `vite-react-ssg` (pages publiques pré-rendues), react-router 6, Tailwind 3, Vitest (jsdom par fichier via
+React 19, Vite 7 + `vite-react-ssg` (pages publiques pré-rendues), react-router 7 (voir ci-dessous), Tailwind 3, Vitest (jsdom par fichier via
 `// @vitest-environment jsdom`, pas de jest-dom), Playwright, Supabase (Postgres, RLS, pgTAP), Netlify (hébergement + fonctions).
 Le contenu public (textes, tarifs, chambres) vit dans `src/data/content.seed.json` (modifié par déploiement, pas d'éditeur).
 Erreurs métier SQL : `raise exception '<message français>'` ; le client ne relaie que ces messages (`src/admin/db-error.js`).
+
+- react-router 7 avec `vite-react-ssg` 0.9.3 (prévu pour la 6) : le build passe par `scripts/register-router-shim.mjs` et
+  `src/main.jsx` retire les loaders ajoutés par `vite-react-ssg` (`withoutLoaders`, sinon les pages sont rendues en double ;
+  parcours `e2e/hydratation.spec.js`).
+- En-têtes (CSP, cache) : générés au build dans `dist/_headers` par `scripts/lib/security-headers.mjs` (pas dans `netlify.toml`) ;
+  un nouveau domaine externe (image, script, appel réseau) doit y être ajouté.
+- Lectures longues : `src/lib/fetch-all.js` (Supabase coupe à 1 000 lignes sans erreur).
+- CI `.github/workflows/ci.yml` ; sécurité et réglages : `docs/securite.md` ; performances : `docs/performance.md`.
 
 ## Specs et plans (source de vérité)
 
@@ -69,7 +77,8 @@ Erreurs métier SQL : `raise exception '<message français>'` ; le client ne rel
 | 5 | Recettes (ventes, acomptes, soldes) | À faire |
 | 6 | API de paiement, dépenses/bénéfices, fidélité | Plus tard |
 
-Branche de travail courante : `feat/stocks-materiel` (contient les phases 1 et 4 ; origin existe pour cette branche).
+Branche de travail courante : `feat/devsecops` (partie de `feat/stocks-materiel` ; DevSecOps et préparation à la production,
+plan `docs/superpowers/plans/2027-01-01-devsecops-production.md`, **à tester par le propriétaire**, non poussée).
 Rien n'est fusionné dans `main`. Aucune migration appliquée sur la base en ligne : le propriétaire fera `npx supabase db push`
 quand il le décidera.
 
@@ -81,8 +90,14 @@ OAuth ; décider du tarif de la réception avec service interne.
 
 ## Mineurs différés connus
 
-Revue de la phase 2/3 (non corrigés) : recherche admin sans chiffre = liste inchangée ; limite d'invités de la réception contrôlée seulement dans l'interface ; « 2 heures » écrit en dur dans le texte client ; montant reçu saisi avec espaces refusé ; `refresh()` non appelé sur Calendrier/détail ; erreur de rechargement affichée comme échec d'action ; demande d'annulation non classable sans annuler ; rewrites Netlify à vérifier pour `/mes-reservations/…/recu` et `/admin/reservations/<id>` ; `db:test` exige une base réinitialisée (`db:reset` avant, surtout après `e2e`).
+Revue de la phase 2/3 (non corrigés) : recherche admin sans chiffre = liste inchangée ; « 2 heures » écrit en dur dans le texte client ; montant reçu saisi avec espaces refusé ; `refresh()` non appelé sur Calendrier/détail ; erreur de rechargement affichée comme échec d'action ; demande d'annulation non classable sans annuler ; rewrites Netlify à vérifier pour `/mes-reservations/…/recu` et `/admin/reservations/<id>` ; `db:test` exige une base réinitialisée (`db:reset` avant, surtout après `e2e`).
+
+Revue DevSecOps (non corrigés) : pas de confirmation avant refus/annulation admin ; échec de relecture du profil après
+« Continuer » (`/reserver`) sans message ; partage de la carte d'invitation sans garde si l'image ne peut pas être produite ;
+score Lighthouse mobile de l'accueil 86 (cible 90) ; « Voir plus » peut sauter une réservation si une autre quitte l'onglet entre
+deux pages (plus de 50 lignes) ; compteur « à vérifier » relu seulement au changement de page ; diapositive brièvement sombre
+si l'on saute à la 3e photo sur connexion lente.
 
 Pas de bouton « Réessayer » sur les échecs de chargement ; dialogues sans piège de focus ; règle « emplacement non vide
 non désactivable » seulement dans l'interface ; `@dnd-kit` inutilisé ; Node 22 sur
-Netlify vs Node 24 en local ; lectures sans pagination (limite Supabase 1000 lignes).
+Netlify (22.15 minimum pour le build) vs Node 24 en local.

@@ -1,4 +1,5 @@
 import { dbErrorMessage, unwrap } from '../admin/db-error.js'
+import { fetchAll } from '../lib/fetch-all.js'
 import { getSupabase } from '../lib/supabase.js'
 
 const NETWORK = 'Connexion impossible. Vérifiez votre connexion internet puis réessayez.'
@@ -34,7 +35,9 @@ export function createBookingApi(supabase, { fetchFn = (...args) => fetch(...arg
     },
 
     async getAvailability(from, to) {
-      return (await rpc('get_availability', { p_from: from, p_to: to })) ?? []
+      return unwrap(
+        await fetchAll((first, last) => supabase.rpc('get_availability', { p_from: from, p_to: to }).order('day').order('resource').range(first, last)),
+      )
     },
 
     /** @returns {Promise<{ fullName: string, phone: string } | null>} */
@@ -75,7 +78,9 @@ export function createBookingApi(supabase, { fetchFn = (...args) => fetch(...arg
     },
 
     async listMyBookings() {
-      return unwrap(await supabase.from('my_bookings').select('*').order('created_at', { ascending: false })) ?? []
+      return unwrap(
+        await fetchAll((first, last) => supabase.from('my_bookings').select('*').order('created_at', { ascending: false }).order('id').range(first, last)),
+      )
     },
 
     async declareTransfer(bookingId) {

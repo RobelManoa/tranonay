@@ -1,7 +1,7 @@
 // Réservation de bout en bout : réglages, ticket client (fonction Netlify servie en local), déclaration, validation par l'administrateur,
 // reçu, et refus d'une seconde réservation sur des dates prises.
 import { expect, test } from '@playwright/test'
-import { BASE_URL, dayInAntananarivo, loginAsAdmin, testAccounts } from './helpers.js'
+import { BASE_URL, collectCspViolations, dayInAntananarivo, loginAsAdmin, testAccounts } from './helpers.js'
 
 const LABEL_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const dayLabel = (iso) => LABEL_FORMAT.format(new Date(`${iso}T00:00:00Z`))
@@ -26,6 +26,7 @@ test('réserver, déclarer le transfert, être validé, voir le reçu, puis trou
   const adminPage = await (await browser.newContext()).newPage()
   const clientPage = await (await browser.newContext()).newPage()
   const target = dayInAntananarivo(10)
+  const violations = [collectCspViolations(adminPage), collectCspViolations(clientPage)]
 
   // 1. Tant que le numéro MVola n'est pas saisi, les réservations restent fermées.
   await loginAsClient(clientPage, '/reserver')
@@ -89,4 +90,5 @@ test('réserver, déclarer le transfert, être validé, voir le reçu, puis trou
   await pickDay(clientPage, target)
   await expect(clientPage.getByRole('button', { name: 'Continuer' })).toBeDisabled()
   await expect(clientPage.getByText(/Date déjà prise/)).toBeVisible()
+  expect(violations.flat()).toEqual([])
 })

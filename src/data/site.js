@@ -7,7 +7,7 @@ import { buildVars } from '../lib/interpolate.js'
 import { resolveText } from './text-slots.js'
 
 // À changer le jour où le nom de domaine est acheté (une seule ligne).
-export const SITE_URL = 'https://ny-tranonay.netlify.app'
+export const SITE_URL = 'https://tranonayy.netlify.app'
 
 const site = buildSite(snapshot)
 

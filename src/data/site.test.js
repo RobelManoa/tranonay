@@ -1,3 +1,4 @@
+import { SITE_URL } from './site.js'
 import { describe, expect, it } from 'vitest'
 import * as site from './site.js'
 
@@ -11,5 +12,11 @@ describe('site.js lit directement content.seed.json', () => {
 
   it("n'exporte plus contentVersion", () => {
     expect('contentVersion' in site).toBe(false)
+  })
+})
+
+describe('SITE_URL', () => {
+  it('utilise l’adresse de production', () => {
+    expect(SITE_URL).toBe('https://tranonayy.netlify.app')
   })
 })

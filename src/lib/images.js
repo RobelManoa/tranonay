@@ -5,7 +5,7 @@ import { photoSlots as photoSlotDefinitions } from '../data/photo-slots.js'
 import { buildRegistry, galleryKeysOf, resolvePhoto, roomPhotoKeysOf } from './photo-registry.js'
 
 const srcsets = import.meta.glob('../assets/image*.jpg', {
-  query: { w: '480;800;1200;1600', format: 'webp', quality: 70, as: 'srcset' },
+  query: { w: '480;640;800;1200;1600', format: 'webp', quality: 70, as: 'srcset' },
   eager: true,
   import: 'default',
 })

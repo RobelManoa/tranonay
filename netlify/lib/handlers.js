@@ -28,6 +28,8 @@ export function parseBookingRequest(body, content = defaultContent) {
   if (formula === 'reception') {
     if (!['interne', 'externe'].includes(provider)) return { error: 'Choisissez le type de prestataire.' }
     value.provider = provider
+    const { maxGuests } = content.prices.reception
+    if (body.guests > maxGuests) return { error: `La réception accueille ${maxGuests} personnes maximum.` }
   }
   if (formula === 'privatisation') {
     const slots = body.slots
@@ -69,11 +71,12 @@ export function parseBookingRequest(body, content = defaultContent) {
 const capacityOf = (content) => Object.fromEntries(content.rooms.map((room) => [room.id, room.quantity ?? 1]))
 
 /** Traduit une erreur SQL : règle métier (P0001) relayée, le reste masqué. */
-function rpcFailure(error) {
+function rpcFailure(error, logger, name) {
   if (error.code === 'P0001') {
     const days = error.message === 'Date déjà prise.' && error.details ? String(error.details).split(',') : undefined
     return fail(error.message === 'Date déjà prise.' ? 409 : 400, error.message, days ? { days } : {})
   }
+  logger.error(`[${name}] erreur SQL`, { code: error.code })
   return fail(500, 'Une erreur est survenue. Réessayez dans un instant.')
 }
 
@@ -100,7 +103,7 @@ const bookingPayload = (value, quote) => ({
 })
 
 /** POST create-booking : jeton du client + demande → { booking } ou { error, days? }. */
-export async function createBookingHandler({ token, body }, { supabase, content = defaultContent }) {
+export async function createBookingHandler({ token, body }, { supabase, content = defaultContent, logger = console }) {
   const user = await userFromToken(supabase, token)
   if (!user) return fail(401, 'Connexion requise.')
   const parsed = parseBookingRequest(body, content)
@@ -115,12 +118,12 @@ export async function createBookingHandler({ token, body }, { supabase, content 
     p_booking: bookingPayload(value, quote),
     p_capacity: capacityOf(content),
   })
-  if (error) return rpcFailure(error)
+  if (error) return rpcFailure(error, logger, 'create-booking')
   return { status: 200, body: { booking: data } }
 }
 
 /** POST reschedule-booking : jeton administrateur + { bookingId, start, end }. Le devis est recalculé. */
-export async function rescheduleBookingHandler({ token, body }, { supabase, content = defaultContent }) {
+export async function rescheduleBookingHandler({ token, body }, { supabase, content = defaultContent, logger = console }) {
   const user = await userFromToken(supabase, token)
   if (!user) return fail(401, 'Connexion requise.')
   const { data: admin } = await supabase.from('admins').select('user_id').eq('user_id', user.id).maybeSingle()
@@ -145,6 +148,6 @@ export async function rescheduleBookingHandler({ token, body }, { supabase, cont
     p_total: quote.total,
     p_capacity: capacityOf(content),
   })
-  if (error) return rpcFailure(error)
+  if (error) return rpcFailure(error, logger, 'reschedule-booking')
   return { status: 200, body: { booking: data } }
 }

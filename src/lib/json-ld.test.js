@@ -31,7 +31,7 @@ describe('safeJsonLd', () => {
   })
 
   it('un objet sans caractère sensible donne la même chaîne que JSON.stringify', () => {
-    const plain = { '@type': 'WebSite', name: 'Tranonay', url: 'https://ny-tranonay.netlify.app/' }
+    const plain = { '@type': 'WebSite', name: 'Tranonay', url: 'https://tranonayy.netlify.app/' }
     expect(safeJsonLd(plain)).toBe(JSON.stringify(plain))
   })
 })

@@ -1,6 +1,6 @@
 import { getSupabase } from '../../lib/supabase.js'
+import { fetchAll } from '../../lib/fetch-all.js'
 import { unwrap } from '../db-error.js'
-import { addDays } from './dates.js'
 
 const noteOrNull = (note) => (String(note ?? '').trim() === '' ? null : String(note).trim())
 
@@ -9,7 +9,7 @@ export function createStockApi(supabase) {
 
   return {
     async listProducts() {
-      return unwrap(await supabase.from('products').select('*').order('position').order('name'))
+      return unwrap(await fetchAll((from, to) => supabase.from('products').select('*').order('position').order('name').order('id').range(from, to)))
     },
 
     async saveProduct({ id, name, category, unit, sellPrice, lowStockThreshold }) {
@@ -40,18 +40,13 @@ export function createStockApi(supabase) {
     },
 
     async loadStockOverview(today) {
-      const since = addDays(today, -30)
-      const [products, stock, salesItems, salesDays] = await Promise.all([
+      const [products, totals] = await Promise.all([
         this.listProducts(),
-        supabase.from('product_stock').select('product_id, quantity').then(unwrap),
-        supabase.from('sales_day_items').select('day, product_id, quantity').gte('day', since).then(unwrap),
-        supabase.from('sales_days').select('day').gte('day', since).then(unwrap),
+        fetchAll((from, to) => supabase.rpc('stock_overview', { p_today: today }).order('product_id').range(from, to)).then(unwrap),
       ])
-      const stockOf = new Map(stock.map((row) => [row.product_id, row.quantity]))
+      const totalsOf = new Map(totals.map((row) => [row.product_id, row]))
       return {
-        products: products.map((product) => ({ ...product, stock: stockOf.get(product.id) ?? 0 })),
-        salesItems: salesItems.map((item) => ({ day: item.day, productId: item.product_id, quantity: item.quantity })),
-        enteredDays: salesDays.map((row) => row.day),
+        products: products.map((product) => ({ ...product, stock: totalsOf.get(product.id)?.stock ?? 0, sold30: totalsOf.get(product.id)?.sold30 ?? 0 })),
       }
     },
 

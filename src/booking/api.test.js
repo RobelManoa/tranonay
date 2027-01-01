@@ -63,7 +63,7 @@ describe('createBookingApi', () => {
     const api = createBookingApi(withSession(supabase), { fetchFn: vi.fn() })
     expect(await api.getAvailability('2099-01-01', '2099-12-31')).toEqual([{ day: '2099-01-10', resource: 'jour', used: 1 }])
     expect(await api.getInfo()).toEqual({ open: true })
-    expect(supabase.calls[0]).toEqual({ rpc: 'get_availability', args: { p_from: '2099-01-01', p_to: '2099-12-31' } })
+    expect(supabase.calls[0]).toMatchObject({ rpc: 'get_availability', args: { p_from: '2099-01-01', p_to: '2099-12-31' } })
   })
 
   it('enregistre le profil pour l’utilisateur connecté', async () => {
@@ -80,5 +80,13 @@ describe('createBookingApi', () => {
     expect(await api.cancellationPreview('b1')).toEqual({ kind: 'request', eligible: true })
     expect(await api.requestCancellation('b1')).toEqual({ status: 'confirmed', refund_eligible: true })
     expect(supabase.calls.map((c) => c.rpc)).toEqual(['declare_transfer', 'cancellation_preview', 'request_cancellation'])
+  })
+
+  it('lit les disponibilités et les réservations du client en entier, par pages', async () => {
+    const supabase = fakeSupabase()
+    const api = createBookingApi(withSession(supabase), { fetchFn: vi.fn() })
+    await api.getAvailability('2099-01-01', '2099-12-31')
+    await api.listMyBookings()
+    for (const call of supabase.calls) expect(call.ops).toContainEqual(['range', 0, 499])
   })
 })
