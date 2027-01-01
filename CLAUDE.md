@@ -90,12 +90,14 @@ OAuth ; décider du tarif de la réception avec service interne.
 
 ## Mineurs différés connus
 
-Revue de la phase 2/3 (non corrigés) : recherche admin sans chiffre = liste inchangée ; limite d'invités de la réception contrôlée seulement dans l'interface ; « 2 heures » écrit en dur dans le texte client ; montant reçu saisi avec espaces refusé ; `refresh()` non appelé sur Calendrier/détail ; erreur de rechargement affichée comme échec d'action ; demande d'annulation non classable sans annuler ; rewrites Netlify à vérifier pour `/mes-reservations/…/recu` et `/admin/reservations/<id>` ; `db:test` exige une base réinitialisée (`db:reset` avant, surtout après `e2e`).
+Revue de la phase 2/3 (non corrigés) : recherche admin sans chiffre = liste inchangée ; « 2 heures » écrit en dur dans le texte client ; montant reçu saisi avec espaces refusé ; `refresh()` non appelé sur Calendrier/détail ; erreur de rechargement affichée comme échec d'action ; demande d'annulation non classable sans annuler ; rewrites Netlify à vérifier pour `/mes-reservations/…/recu` et `/admin/reservations/<id>` ; `db:test` exige une base réinitialisée (`db:reset` avant, surtout après `e2e`).
 
 Revue DevSecOps (non corrigés) : pas de confirmation avant refus/annulation admin ; échec de relecture du profil après
 « Continuer » (`/reserver`) sans message ; partage de la carte d'invitation sans garde si l'image ne peut pas être produite ;
-score Lighthouse mobile de l'accueil 86 (cible 90).
+score Lighthouse mobile de l'accueil 86 (cible 90) ; « Voir plus » peut sauter une réservation si une autre quitte l'onglet entre
+deux pages (plus de 50 lignes) ; compteur « à vérifier » relu seulement au changement de page ; diapositive brièvement sombre
+si l'on saute à la 3e photo sur connexion lente.
 
 Pas de bouton « Réessayer » sur les échecs de chargement ; dialogues sans piège de focus ; règle « emplacement non vide
 non désactivable » seulement dans l'interface ; `@dnd-kit` inutilisé ; Node 22 sur
-Netlify vs Node 24 en local ; lectures sans pagination (limite Supabase 1000 lignes).
+Netlify (22.15 minimum pour le build) vs Node 24 en local.

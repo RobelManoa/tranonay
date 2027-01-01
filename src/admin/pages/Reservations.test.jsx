@@ -60,6 +60,22 @@ describe('Reservations (liste)', () => {
     await waitFor(() => expect(api.list).toHaveBeenLastCalledWith({ tab: 'confirmed', search: '' }))
   })
 
+  it('retoucher l’onglet actif recharge la liste au lieu de rester sur « Chargement… »', async () => {
+    renderList()
+    await screen.findByRole('list', { name: 'Réservations' })
+    await userEvent.click(screen.getByRole('tab', { name: 'À vérifier (2)' }))
+    expect(await screen.findByRole('list', { name: 'Réservations' })).toBeTruthy()
+    expect(api.list).toHaveBeenCalledTimes(2)
+  })
+
+  it('relancer la même recherche recharge la liste', async () => {
+    renderList()
+    await screen.findByRole('list', { name: 'Réservations' })
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+    expect(await screen.findByRole('list', { name: 'Réservations' })).toBeTruthy()
+    expect(api.list).toHaveBeenCalledTimes(2)
+  })
+
   it('cherche par ticket', async () => {
     api.list.mockResolvedValue({ rows: [], hasMore: false })
     renderList()

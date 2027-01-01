@@ -16,6 +16,7 @@ export function Component() {
   const [result, setResult] = useState(null) // { rows, hasMore, page }
   const [loadingMore, setLoadingMore] = useState(false)
   const pending = useOutletContext()?.pending ?? 0 // compté par AdminLayout
+  const [reload, setReload] = useState(0) // relance la liste quand ni l'onglet ni la recherche ne changent
   const generation = useRef(0) // change à chaque nouvelle liste : une page en retard est ignorée
   const rows = result?.rows ?? null
   const [loadedAt, setLoadedAt] = useState(0)
@@ -39,7 +40,7 @@ export function Component() {
     return () => {
       current = false
     }
-  }, [api, tab, submitted])
+  }, [api, tab, submitted, reload])
 
   async function loadMore() {
     const asked = generation.current
@@ -68,6 +69,7 @@ export function Component() {
         onSubmit={(event) => {
           event.preventDefault()
           setResult(null)
+          setReload((count) => count + 1)
           setSubmitted(search.trim())
         }}
       >
@@ -86,6 +88,7 @@ export function Component() {
             className={`touch-target rounded-full px-4 text-sm font-semibold ring-1 ${!submitted && tab === item.id ? 'bg-[#C2410C] text-white ring-[#C2410C]' : 'bg-white text-[#2B211B] ring-black/10'}`}
             onClick={() => {
               setResult(null)
+              setReload((count) => count + 1)
               setSearch('')
               setSubmitted('')
               setTab(item.id)
