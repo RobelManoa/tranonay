@@ -87,5 +87,10 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js', 'netlify/**/*.test.js'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['src/**/*.{js,jsx}', 'netlify/**/*.{js,mjs}', 'scripts/**/*.{js,mjs}'],
+    },
   },
 }))
