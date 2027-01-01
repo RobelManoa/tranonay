@@ -1,7 +1,7 @@
 # Tranonay — site web
 
 Site de Tranonay (salle de réception, privatisation avec piscine, chambres — Ambohimasina, Antananarivo).
-En ligne : https://ny-tranonay.netlify.app/
+En ligne : https://tranonayy.netlify.app/
 
 ## Technique
 
@@ -186,7 +186,7 @@ npx supabase status -o env   # affiche API_URL, ANON_KEY, SERVICE_ROLE_KEY de la
 
 ---
 
-## Lien du site hebergement : https://ny-tranonay.netlify.app/
+## Lien du site hebergement : https://tranonayy.netlify.app/
 
 
 # Mise à jour des informations
