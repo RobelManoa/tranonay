@@ -11,19 +11,27 @@ export function serviceClient(env = process.env) {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-export async function respond(request, handler) {
+const MAX_BODY_BYTES = 16 * 1024
+
+/** `deps` n'est fourni que par les tests : les fonctions Netlify appellent `respond(request, handler)`. */
+export async function respond(request, handler, { supabase, logger = console } = {}) {
   if (request.method !== 'POST') return json(405, { error: 'Méthode non autorisée.' })
   let body = null
   try {
-    body = await request.json()
+    const text = await request.text()
+    if (Buffer.byteLength(text) > MAX_BODY_BYTES) return json(413, { error: 'Demande trop volumineuse.' })
+    body = JSON.parse(text)
   } catch {
     return json(400, { error: 'Demande invalide.' })
   }
   const token = (request.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
   try {
-    const result = await handler({ token, body }, { supabase: serviceClient() })
+    const result = await handler({ token, body }, { supabase: supabase ?? serviceClient(), logger })
     return json(result.status, result.body)
-  } catch {
+  } catch (error) {
+    // Journal serveur : jamais le message ni la demande (ils peuvent contenir un jeton ou des coordonnées).
+    const name = new URL(request.url).pathname.split('/').pop()
+    logger.error(`[${name}] erreur 500`, { name: error?.name, code: error?.code })
     return json(500, { error: 'Une erreur est survenue. Réessayez dans un instant.' })
   }
 }
