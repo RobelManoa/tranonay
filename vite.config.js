@@ -1,10 +1,12 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { imagetools } from 'vite-imagetools'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { SITE_URL, business, pages, prices, rooms } from './src/data/site.js'
 import { devFunctions } from './scripts/dev-functions.mjs'
+import { buildHeadersFile, inlineScriptHashes } from './scripts/lib/security-headers.mjs'
+import { previewHeaders } from './scripts/preview-headers.mjs'
 
 const buildSitemap = () => {
   const today = new Date().toISOString().slice(0, 10)
@@ -54,9 +56,17 @@ ${pages
   .join('\n')}
 `
 
+// Écrit dist/_headers à partir des scripts en ligne réellement présents dans les pages construites.
+const writeHeaders = (out, supabaseUrl) => {
+  const hashes = readdirSync(out, { recursive: true })
+    .filter((file) => file.endsWith('.html'))
+    .flatMap((file) => inlineScriptHashes(readFileSync(resolve(out, file), 'utf8')))
+  writeFileSync(resolve(out, '_headers'), buildHeadersFile({ hashes: [...new Set(hashes)].sort(), supabaseUrl }))
+}
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), imagetools(), devFunctions()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), imagetools(), devFunctions(), previewHeaders()],
   ssgOptions: {
     script: 'async',
     formatting: 'minify',
@@ -71,10 +81,11 @@ export default defineConfig({
       writeFileSync(resolve(out, 'sitemap.xml'), buildSitemap())
       writeFileSync(resolve(out, 'robots.txt'), buildRobots())
       writeFileSync(resolve(out, 'llms.txt'), buildLlms())
+      writeHeaders(out, loadEnv(mode, import.meta.dirname).VITE_SUPABASE_URL)
     },
   },
   test: {
     environment: 'node',
     include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js', 'netlify/**/*.test.js'],
   },
-})
+}))
