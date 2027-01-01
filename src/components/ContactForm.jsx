@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import { todayInAntananarivo } from '../admin/stock/dates.js'
 import { eventTypes, whatsappLink } from '../data/site.js'
 import { WhatsappIcon } from './Icons.jsx'
 
 const encode = (form) => new URLSearchParams(new FormData(form)).toString()
+const noSubscription = () => () => {}
 
 /**
  * Formulaire Netlify Forms. Il est pré-rendu dans le HTML statique, ce qui permet à Netlify
@@ -10,22 +12,22 @@ const encode = (form) => new URLSearchParams(new FormData(form)).toString()
  */
 export default function ContactForm() {
   const [status, setStatus] = useState('idle') // idle | sending | success | error
-  const [today, setToday] = useState('') // calculé côté client pour éviter un écart d'hydratation
-
-  useEffect(() => setToday(new Date().toISOString().slice(0, 10)), [])
+  // Vide au pré-rendu puis calculé côté client : pas d'écart d'hydratation.
+  const today = useSyncExternalStore(noSubscription, todayInAntananarivo, () => '')
 
   const onSubmit = async (e) => {
     e.preventDefault()
+    const form = e.currentTarget // `e.currentTarget` vaut null après un `await`
     setStatus('sending')
     try {
       const res = await fetch('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: encode(e.currentTarget),
+        body: encode(form),
       })
       if (!res.ok) throw new Error(String(res.status))
       setStatus('success')
-      e.currentTarget.reset()
+      form.reset()
     } catch {
       setStatus('error')
     }

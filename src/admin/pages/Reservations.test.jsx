@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = {
@@ -22,7 +22,7 @@ const booking = (extra = {}) => ({
 beforeEach(() => {
   api.refresh.mockResolvedValue(undefined)
   api.pendingCount.mockResolvedValue(2)
-  api.list.mockResolvedValue([booking()])
+  api.list.mockResolvedValue({ rows: [booking()], hasMore: false })
   api.get.mockResolvedValue({ booking: booking(), events: [{ id: 1, at: '2026-12-31T08:00:00Z', actor: 'client', note: 'Ticket créé' }] })
   for (const name of ['confirm', 'refuse', 'cancel', 'markRefunded', 'saveNote', 'reschedule']) api[name].mockResolvedValue(undefined)
 })
@@ -32,7 +32,16 @@ afterEach(() => {
 })
 
 describe('Reservations (liste)', () => {
-  const renderList = () => render(<MemoryRouter><Reservations /></MemoryRouter>)
+  const renderList = () =>
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route element={<Outlet context={{ pending: 2 }} />}>
+            <Route path="/" element={<Reservations />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    )
 
   it('affiche l’onglet « À vérifier » avec son compteur et rafraîchit les retenues', async () => {
     renderList()
@@ -40,6 +49,7 @@ describe('Reservations (liste)', () => {
     expect(within(list).getByText('CLT-004')).toBeTruthy()
     expect(api.refresh).toHaveBeenCalled()
     expect(api.list).toHaveBeenCalledWith({ tab: 'verify', search: '' })
+    expect(api.pendingCount).not.toHaveBeenCalled()
     expect(await screen.findByRole('tab', { name: 'À vérifier (2)' })).toBeTruthy()
   })
 
@@ -50,8 +60,24 @@ describe('Reservations (liste)', () => {
     await waitFor(() => expect(api.list).toHaveBeenLastCalledWith({ tab: 'confirmed', search: '' }))
   })
 
+  it('retoucher l’onglet actif recharge la liste au lieu de rester sur « Chargement… »', async () => {
+    renderList()
+    await screen.findByRole('list', { name: 'Réservations' })
+    await userEvent.click(screen.getByRole('tab', { name: 'À vérifier (2)' }))
+    expect(await screen.findByRole('list', { name: 'Réservations' })).toBeTruthy()
+    expect(api.list).toHaveBeenCalledTimes(2)
+  })
+
+  it('relancer la même recherche recharge la liste', async () => {
+    renderList()
+    await screen.findByRole('list', { name: 'Réservations' })
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }))
+    expect(await screen.findByRole('list', { name: 'Réservations' })).toBeTruthy()
+    expect(api.list).toHaveBeenCalledTimes(2)
+  })
+
   it('cherche par ticket', async () => {
-    api.list.mockResolvedValue([])
+    api.list.mockResolvedValue({ rows: [], hasMore: false })
     renderList()
     await screen.findByText('Rien à afficher dans cet onglet.')
     await userEvent.type(screen.getByLabelText('Rechercher un ticket'), 'CLT-004')
@@ -61,9 +87,45 @@ describe('Reservations (liste)', () => {
   })
 
   it('signale un transfert déclaré depuis plus de 24 h', async () => {
-    api.list.mockResolvedValue([booking({ declared_at: '2020-01-01T00:00:00Z' })])
+    api.list.mockResolvedValue({ rows: [booking({ declared_at: '2020-01-01T00:00:00Z' })], hasMore: false })
     renderList()
     expect(await screen.findByText('Déclaré depuis plus de 24 h')).toBeTruthy()
+  })
+
+  const second = booking({ id: 'b2', ticket_number: 5 })
+
+  it('ajoute la page suivante avec « Voir plus », sans doubler une ligne', async () => {
+    api.list.mockResolvedValueOnce({ rows: [booking()], hasMore: true }).mockResolvedValueOnce({ rows: [booking(), second], hasMore: false })
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: 'Voir plus' }))
+    expect(await screen.findByText('CLT-005')).toBeTruthy()
+    expect(screen.getAllByText('CLT-004')).toHaveLength(1)
+    expect(api.list).toHaveBeenLastCalledWith({ tab: 'verify', search: '', page: 1 })
+    expect(screen.queryByRole('button', { name: 'Voir plus' })).toBeNull()
+  })
+
+  it('ignore une page arrivée après un changement d’onglet', async () => {
+    let release
+    api.list
+      .mockResolvedValueOnce({ rows: [booking()], hasMore: true })
+      .mockImplementationOnce(() => new Promise((done) => (release = done)))
+      .mockResolvedValueOnce({ rows: [booking({ id: 'b3', ticket_number: 6 })], hasMore: false })
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: 'Voir plus' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Confirmées' }))
+    await screen.findByText('CLT-006')
+    release({ rows: [second], hasMore: false })
+    await new Promise((done) => setTimeout(done, 20))
+    expect(screen.queryByText('CLT-005')).toBeNull()
+  })
+
+  it('garde la liste et signale l’échec d’un « Voir plus »', async () => {
+    api.list.mockResolvedValueOnce({ rows: [booking()], hasMore: true }).mockRejectedValueOnce(new Error('Connexion impossible.'))
+    renderList()
+    await userEvent.click(await screen.findByRole('button', { name: 'Voir plus' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Connexion impossible.')
+    expect(screen.getByText('CLT-004')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Voir plus' }).disabled).toBe(false)
   })
 })
 

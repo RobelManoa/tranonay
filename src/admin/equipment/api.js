@@ -1,4 +1,5 @@
 import { getSupabase } from '../../lib/supabase.js'
+import { fetchAll } from '../../lib/fetch-all.js'
 import { unwrap } from '../db-error.js'
 
 const noteOrNull = (note) => (String(note ?? '').trim() === '' ? null : String(note).trim())
@@ -26,16 +27,22 @@ export function createEquipmentApi(supabase) {
     },
 
     async listItems() {
-      return unwrap(await supabase.from('equipment_items').select('*').order('name'))
+      return unwrap(await fetchAll((from, to) => supabase.from('equipment_items').select('*').order('name').order('id').range(from, to)))
     },
 
     async loadEquipmentStock() {
-      return unwrap(await supabase.from('equipment_stock').select('item_id, location_id, quantity'))
+      return unwrap(
+        await fetchAll((from, to) => supabase.from('equipment_stock').select('item_id, location_id, quantity').order('item_id').order('location_id').range(from, to)),
+      )
     },
 
     /** Mouvements depuis un jour donné (pour la valeur de la casse et des pertes). */
     async loadRecentMovements(sinceDay) {
-      return unwrap(await supabase.from('equipment_movements').select('item_id, kind, quantity, day').in('kind', ['breakage', 'loss']).gte('day', sinceDay))
+      return unwrap(
+        await fetchAll((from, to) =>
+          supabase.from('equipment_movements').select('item_id, kind, quantity, day').in('kind', ['breakage', 'loss']).gte('day', sinceDay).order('id').range(from, to),
+        ),
+      )
     },
 
     async listItemMovements(itemId, limit = 20) {

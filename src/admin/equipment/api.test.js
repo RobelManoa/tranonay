@@ -55,4 +55,13 @@ describe('createEquipmentApi', () => {
     const supabase = fakeSupabase({ tables: { equipment_items: { data: null, error: { message: 'TypeError: Failed to fetch' } } } })
     await expect(createEquipmentApi(supabase).listItems()).rejects.toThrow(/Connexion impossible/)
   })
+
+  it('lit les articles, le stock et les mouvements en entier, par pages', async () => {
+    const supabase = fakeSupabase()
+    const api = createEquipmentApi(supabase)
+    await api.listItems()
+    await api.loadEquipmentStock()
+    await api.loadRecentMovements('2026-12-01')
+    for (const call of supabase.calls) expect(call.ops).toContainEqual(['range', 0, 499])
+  })
 })

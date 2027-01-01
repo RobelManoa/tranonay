@@ -54,4 +54,14 @@ describe('checkPublicBundle', () => {
     })
     expect(checkPublicBundle(dir)).toEqual({ ok: false, offending: ['assets/p.js'] })
   })
+
+  it('échoue quand le JavaScript de l’accueil dépasse le budget', () => {
+    const dir = site({ 'index.html': INDEX, 'assets/a.js': 'import{x}from"./b.js";', 'assets/b.js': 'x'.repeat(200) })
+    expect(checkPublicBundle(dir, { maxBytes: 100 })).toEqual({ ok: false, offending: [], bytes: 222, maxBytes: 100 })
+  })
+
+  it('donne le poids quand le budget est respecté', () => {
+    const dir = site({ 'index.html': INDEX, 'assets/a.js': 'é' })
+    expect(checkPublicBundle(dir, { maxBytes: 100 })).toEqual({ ok: true, checked: 1, bytes: 2 })
+  })
 })
