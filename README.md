@@ -57,6 +57,17 @@ npm run icons      # régénère le logo (icon.svg) et les icônes PNG
    de l'administrateur).
 6. Configurer un SMTP personnalisé sur ce domaine (voir « Comptes clients »).
 
+## Qualité et sécurité
+
+La CI GitHub (`.github/workflows/ci.yml`) lance le lint, les tests, le build, les tests de base, les parcours, `npm audit`, Snyk et
+SonarQube Cloud. Contrôles en place, secrets à créer et réglages à faire : [docs/securite.md](docs/securite.md). Mesures de
+performance : [docs/performance.md](docs/performance.md).
+
+```bash
+npm run test:coverage  # tests avec couverture (coverage/lcov.info)
+npm audit              # vulnérabilités connues des dépendances
+```
+
 ### Formulaire de contact
 
 Netlify Forms (formulaire `reservation`). Pour recevoir un email à chaque demande :
@@ -87,8 +98,8 @@ Ces réglages ne sont pas dans le dépôt (la base en ligne ne se configure pas 
 5. *Authentication → Providers → Google* : identifiant et secret du client OAuth créé dans Google Cloud.
 6. **SMTP personnalisé** (*Authentication → Emails → SMTP Settings*) dès que le domaine est acheté. Sans lui, Supabase n'envoie qu'aux
    membres de l'équipe du projet et très peu d'e-mails par heure : les clients ne recevraient pas leur code.
-7. **Netlify** : variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (publiques) ; supprimer `SUPABASE_URL`, `SUPABASE_ANON_KEY` et
-   `BUILD_HOOK_URL`, devenues inutiles.
+7. **Netlify** : variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (publiques), `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`
+   (secrètes, pour les fonctions de réservation) ; supprimer `SUPABASE_ANON_KEY` et `BUILD_HOOK_URL`, devenues inutiles.
 
 **La clé `service_role` n'est jamais** dans une variable publique (`VITE_…`), dans Netlify côté navigateur, ni dans un fichier versionné
 par git : elle sera utilisée par les fonctions Netlify de la phase 2 (réservations), en variable d'environnement serveur uniquement.
