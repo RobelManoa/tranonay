@@ -3,7 +3,7 @@ import { photos, roomPhotoKeys } from '../lib/images.js'
 import Photo from './Photo.jsx'
 
 /** Carrousel horizontal des chambres : défilement tactile, glisser à la souris et flèches. */
-export default function RoomCarousel() {
+export default function RoomCarousel({ priority = false }) {
   const track = useRef(null)
   const drag = useRef({ active: false, startX: 0, scroll: 0 })
 
@@ -40,10 +40,10 @@ export default function RoomCarousel() {
         style={{ scrollbarWidth: 'none' }}
         aria-label="Photos des chambres"
       >
-        {roomPhotoKeys.map((key) => (
+        {roomPhotoKeys.map((key, i) => (
           <li key={key} className="w-[82%] shrink-0 snap-center sm:w-[46%] lg:w-[31%]">
             <div className="aspect-[4/3] overflow-hidden rounded-3xl bg-slate-200 shadow-soft">
-              <Photo name={key} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 82vw" className="pointer-events-none h-full w-full select-none object-cover transition duration-700 hover:scale-105" />
+              <Photo name={key} priority={priority && i === 0} sizes="(min-width: 1024px) 31vw, (min-width: 640px) 46vw, 82vw" className="pointer-events-none h-full w-full select-none object-cover transition duration-700 hover:scale-105" />
             </div>
             <p className="mt-2 px-1 text-xs text-slate-600">{photos[key].alt}</p>
           </li>

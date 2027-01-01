@@ -11,10 +11,12 @@ const DELAY = 6500
 
 /**
  * Hero plein écran : trois ambiances (jour, crépuscule, nuit) en fondu enchaîné avec un lent zoom.
- * Seule la 1ʳᵉ photo est chargée tout de suite ; les autres arrivent après le premier affichage.
+ * Seule la 1ʳᵉ photo est chargée tout de suite ; chaque autre arrive juste avant son tour.
  */
 export default function HeroSlider({ children }) {
-  const [index, setIndex] = useState(0)
+  // `reach` : dernière diapositive déjà demandée (on ne retire jamais une photo chargée).
+  const [{ index, reach }, setSlide] = useState({ index: 0, reach: 1 })
+  const goTo = (next) => setSlide((previous) => ({ index: next, reach: Math.max(previous.reach, next + 1) }))
   const [ready, setReady] = useState(false)
   const [reduced, setReduced] = useState(false)
 
@@ -34,14 +36,20 @@ export default function HeroSlider({ children }) {
 
   useEffect(() => {
     if (!ready || reduced) return undefined
-    const timer = setInterval(() => setIndex((i) => (i + 1) % slides.length), DELAY)
+    const timer = setInterval(() => {
+      setSlide((previous) => {
+        const next = (previous.index + 1) % slides.length
+        return { index: next, reach: Math.max(previous.reach, next + 1) }
+      })
+    }, DELAY)
     return () => clearInterval(timer)
   }, [ready, reduced])
 
   return (
     <section className="relative isolate flex min-h-[94svh] items-end overflow-hidden bg-[#1c140f] text-white">
       {slides.map((slide, i) => {
-        if (i > 0 && !ready) return null
+        const wanted = i === 0 || i === index || (ready && !reduced && i <= reach)
+        if (!wanted) return null
         return (
           <div
             key={slide.slot}
@@ -65,7 +73,7 @@ export default function HeroSlider({ children }) {
               key={s.slot}
               type="button"
               tabIndex={-1}
-              onClick={() => setIndex(i)}
+              onClick={() => goTo(i)}
               className={`h-1.5 overflow-hidden rounded-full bg-white/35 transition-all ${i === index ? 'w-10' : 'w-4'}`}
             >
               {i === index && !reduced && ready && <span key={index} className="progress-fill block h-full bg-white" style={{ animationDuration: `${DELAY}ms` }} />}

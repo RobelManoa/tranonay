@@ -50,7 +50,7 @@ export function Component() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2 id="photos-chambres" className="sr-only">Photos des chambres</h2>
         </div>
-        <div className="mx-auto max-w-[90rem]"><RoomCarousel /></div>
+        <div className="mx-auto max-w-[90rem]"><RoomCarousel priority /></div>
       </section>
 
       <section className="section">
